@@ -54,9 +54,13 @@ const PER={G:1.4,H:7,A:30.44};
 function agg(a){if(tf==='G')return a;const out=[];let k0;for(const x of a){const k=tf==='A'?x.t.slice(0,7):Math.floor((gun(x.t)+3)/7);const b=out[out.length-1];
 if(k!==k0){out.push({...x});k0=k}else{b.h=Math.max(b.h,x.h);b.l=Math.min(b.l,x.l);b.c=x.c;b.v+=x.v;b.t=x.t}}return out}
 const setData=a=>{RAW=a;D=agg(a);load()};
-const save=()=>{try{localStorage.setItem(key(),JSON.stringify(draws))}catch(e){}};
-function load(){draws=[];try{draws=JSON.parse(localStorage.getItem(key()))||[]}catch(e){}sel=pend=null;reset()}
-function reset(){n=90;ky=1;off=0;end=D.length+4;draw()}
+const mem={};
+const oku=k=>{if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch(e){return null}};
+const yaz=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){msg='Tarayıcı kayda izin vermiyor; çizimler sayfa kapanınca kaybolur.'}};
+const save=()=>yaz(key(),JSON.stringify(draws));
+function load(){draws=[];try{draws=JSON.parse(oku(key()))||[]}catch(e){}sel=pend=null;reset()}
+function reset(){let v;try{v=JSON.parse(oku('gv:'+tf+name))}catch(e){}
+n=v?v.n:90;ky=v?v.ky:1;off=v?v.off:0;end=D.length+(v?v.s:4);draw()}
 const PW=()=>W-R,PH=()=>H-AX,step=()=>PW()/n;
 const X=i=>(i-(end-n)+.5)*step(),I=x=>x/step()+end-n-.5;
 const main=()=>PH()*(on.vol?.8:1);
@@ -101,6 +105,7 @@ g.restore();
 for(let i=a;i<b;i++)if(i%every===0){g.fillStyle=C.mut;g.fillText(day(D[i].t),X(i)-28,H-10)}
 g.fillStyle=last>=D[D.length-1].o?C.up:C.down;g.fillRect(PW(),Y(last)-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(last),PW()+4,Y(last));
 const h=cur?D[Math.max(0,Math.min(D.length-1,Math.round(I(cur[0]))))]:D[D.length-1];
+yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
 $('info').textContent=`${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 for(const k in TOOLS){const x=document.createElement('button');x.textContent=TOOLS[k][0];x.dataset.k=k;x.onclick=()=>setTool(k);$('tools').append(x)}
