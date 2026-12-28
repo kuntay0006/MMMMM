@@ -60,7 +60,7 @@ main{position:relative}
 <section id="izle" aria-label="Takip listesi"><div class="bas"><span title="21 günlük ortalamanın üzerinde">21</span><span>Hisse</span><span>Fiyat</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
+const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],kanal:['Paralel kanal','Taban için iki nokta, sonra genişlik için üçüncü noktaya dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
 let RAW=[],tf='G',ky=1,off=0,D=[],name='Örnek veri',draws=[],tool='sel',sel=null,pend=null,cur=null,n=90,end=0,W,H,lo,hi,msg='';
 const on={m21:1,m50:1,m100:1,m200:1,vol:1},R=56,AX=20;
 function sample(){let p=100,s=7,r=()=>(s=s*16807%2147483647)/2147483647,d=new Date(2026,0,2),a=[];while(a.length<240){if(d.getDay()%6){const o=p,c=o*(1+(r()-.48)*.045);a.push({t:d.toISOString().slice(0,10),o,c,h:Math.max(o,c)*(1+r()*.015),l:Math.min(o,c)*(1-r()*.015),v:2e6+r()*8e6});p=c}d.setDate(d.getDate()+1)}return a}
@@ -111,16 +111,22 @@ if(en)return{x:en[0],y:en[1],uc:en};
 m=tol*.6;let yy=y;
 const a=Math.max(0,Math.floor(end-n)),b=Math.min(D.length,Math.ceil(end));
 if(k==='h'||k==='sr'){for(let i=a;i<b;i++)for(const u of uclar(i)){const d=Math.abs(u[1]-y);if(d<m){m=d;yy=u[1];en=u}}}
+else if(k==='kanal3'){const[[ax,ay],[bx,by]]=capa,t=v=>ay+(by-ay)*(v-ax)/(bx-ax||1);
+for(let i=a;i<b;i++)for(const u of uclar(i)){if(u[0]<Math.min(ax,bx)||u[0]>Math.max(ax,bx))continue;const d=Math.abs((u[1]-t(u[0]))-(y-t(x)));if(d<m){m=d;yy=t(x)+u[1]-t(u[0]);en=u}}}
 else if(k==='trend'&&capa){const[ax,ay]=capa;for(let i=a;i<b;i++)for(const u of uclar(i)){
 const t=(u[0]-ax)/(x-ax);if(!(t>.1&&t<1))continue; // iki nokta arasındaki mumlar
 const d=Math.abs(u[1]-(ay+(y-ay)*t));if(d<m){m=d;yy=ay+(u[1]-ay)/t;en=u}}}
 return{x,y:yy,uc:en}}
 const FIB=[0,.236,.382,.5,.618,.786,1];
+const taban=(a,b,i)=>{const i1=idx(a),i2=idx(b);return i1===i2?a.p:a.p+(b.p-a.p)*(i-i1)/(i2-i1)};
+const fark=q=>q[2].p-taban(q[0],q[1],idx(q[2]));
 function segs(d){const[a,b]=d.q.map(XY),w=PW();
-if(d.k==='trend')return[[...a,...b]];
+if(d.k==='trend'||(d.k==='kanal'&&d.q.length<3))return[[...a,...b]];
+if(d.k==='kanal'){const o=fark(d.q);return[0,.25,.5,.75,1].map(f=>{const u=[a[0],Y(d.q[0].p+o*f),b[0],Y(d.q[1].p+o*f)];u.kesik=f===.25||f===.75;return u})}
 if(d.k==='v')return[[a[0],0,a[0],PH()]];
 if(d.k==='fib')return FIB.map(f=>{const p=d.q[1].p+(d.q[0].p-d.q[1].p)*f,y=Y(p);return[Math.min(a[0],b[0]),y,w,y,f,p]});
 return[[0,a[1],w,a[1]]]}
+const mikCiz=(x,y)=>tool!=='kanal'?miknatis(x,y,tool,pend&&XY(pend.q)):pend&&pend.q2?miknatis(x,y,'kanal3',[XY(pend.q),XY(pend.q2)]):miknatis(x,y,'trend',pend&&XY(pend.q));
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v)}
 function line(x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
 const fmt=v=>v.toLocaleString('tr-TR',{maximumFractionDigits:2,minimumFractionDigits:2});
@@ -142,10 +148,10 @@ if(on.vol){const h=x.v/mv*PH()*.18;g.globalAlpha=.55;g.fillRect(cx-w/2,PH()-h,w,
 if(on.vol){let s=0;g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();D.forEach((x,i)=>{s+=x.v;if(i>=20)s-=D[i-20].v;if(i>=19)g[i===19?'moveTo':'lineTo'](X(i),PH()-s/20/mv*PH()*.18)});g.stroke()}
 [[21,'m21',C.a],[50,'m50',C.b],[100,'m100','#9b59d0'],[200,'m200','#0ea5c6']].forEach(([p,k,col])=>{if(!on[k])return;let s=0;g.strokeStyle=col;g.lineWidth=1.6;g.beginPath();D.forEach((x,i)=>{s+=x.c;if(i>=p)s-=D[i-p].c;if(i>=p-1)g[i===p-1?'moveTo':'lineTo'](X(i),Y(s/p))});g.stroke()});
 const last=D[D.length-1].c;
-const mk=cur&&tool!=='sel'?miknatis(cur[0],cur[1],tool,pend&&XY(pend.q)):null;
-draws.concat(pend&&mk?[{k:pend.k,q:[pend.q,pt(mk.x,mk.y)]}]:[]).forEach(d=>{
+const mk=cur&&tool!=='sel'?mikCiz(cur[0],cur[1]):null;
+draws.concat(pend&&mk?[{k:pend.k,q:pend.q2?[pend.q,pend.q2,pt(mk.x,mk.y)]:[pend.q,pt(mk.x,mk.y)]}]:[]).forEach(d=>{
 const col=d.k==='sr'?(d.q[0].p<=last?C.up:C.down):C.ink;g.strokeStyle=g.fillStyle=col;g.lineWidth=d===sel?3:d.k==='sr'?2:1.2;
-segs(d).forEach(s=>{line(s[0],s[1],s[2],s[3]);if(d.k==='fib'){g.textAlign='right';g.fillText((s[4]*100).toFixed(1)+'%  '+fmt(s[5]),PW()-4,s[1]-7);g.textAlign='left'}});
+segs(d).forEach(s=>{if(d.k==='kanal'){g.setLineDash(s.kesik?[5,4]:[]);g.lineWidth=(s.kesik?.7:1.2)*(d===sel?2:1)}line(s[0],s[1],s[2],s[3]);if(d.k==='fib'){g.textAlign='right';g.fillText((s[4]*100).toFixed(1)+'%  '+fmt(s[5]),PW()-4,s[1]-7);g.textAlign='left'}});g.setLineDash([]);
 if(d.k==='sr'){g.textAlign='right';g.fillText((d.q[0].p<=last?'Destek ':'Direnç ')+fmt(d.q[0].p),PW()-4,Y(d.q[0].p)-8);g.textAlign='left'}
 if(d===sel)d.q.forEach(q=>{const[x,y]=XY(q);g.beginPath();g.arc(x,d.k==='v'?PH()/2:y,6,0,7);g.fill()})});
 g.restore();
@@ -156,10 +162,11 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v11 · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v12 · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
+kanal:'<path d="M3 14L15 3M9 21L21 10"/><path d="M6 17.5L18 6.5" stroke-dasharray="2 3"/>',
 sr:'<path d="M3 6h18M3 18h18M5 15l4-6 4 4 6-5"/>',
 h:'<path d="M2 12h8M14 12h8"/><circle cx="12" cy="12" r="2"/>',
 v:'<path d="M12 2v8M12 14v8"/><circle cx="12" cy="12" r="2"/>',
@@ -186,14 +193,16 @@ cur=[x,y];
 if(drag){if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moved=1;
 if(drag.axis){ky=scale(drag.ky*Math.exp((y-drag.y)/150));cur=null}
 else if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=P(y)-P(drag.y);
-drag.uc=null;sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];
-if(drag.h>=0&&sel.k!=='v'){const s=miknatis(x,y,sel.k,sel.q.length>1&&XY(sel.q[1-j]));drag.uc=s.uc;return pt(s.x,s.y)}const q=pt(X(o.i+di),0);q.p=o.p+dp;return q})}
+drag.uc=null;const gen=sel.k==='kanal'&&drag.h>=0&&drag.h<2?fark(sel.q):null;sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];
+if(drag.h>=0&&sel.k!=='v'){const s=sel.k!=='kanal'?miknatis(x,y,sel.k,sel.q.length>1&&XY(sel.q[1-j])):j<2?miknatis(x,y,'trend',XY(sel.q[1-j])):miknatis(x,y,'kanal3',[XY(sel.q[0]),XY(sel.q[1])]);drag.uc=s.uc;return pt(s.x,s.y)}const q=pt(X(o.i+di),0);q.p=o.p+dp;return q});
+if(gen!==null)sel.q[2]={...sel.q[2],p:taban(sel.q[0],sel.q[1],idx(sel.q[2]))+gen}}
 else{end=drag.end-(x-drag.x)/step();clamp();if(ky!==1||drag.off)off=drag.off+(y-drag.y)/main()}}}
 draw()};
 cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(pinch){if(!ptr.size)pinch=null;drag=null;return}
 if(!drag)return;const[x,y]=pos(e);
-if(e.type==='pointerup'&&!drag.axis&&tool!=='sel'&&x<PW()&&y<PH()){const s=miknatis(x,y,tool,pend&&XY(pend.q)),q=pt(s.x,s.y);
-if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:tool,q:[pend.q,q]});pend=null;save();setTool('sel')}}
+if(e.type==='pointerup'&&!drag.axis&&tool!=='sel'&&x<PW()&&y<PH()){const s=mikCiz(x,y),q=pt(s.x,s.y);
+if(tool==='kanal'){if(!pend)pend={k:tool,q};else if(!pend.q2)pend.q2=q;else{draws.push({k:tool,q:[pend.q,pend.q2,q]});pend=null;save();setTool('sel')}}
+else if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:tool,q:[pend.q,q]});pend=null;save();setTool('sel')}}
 else{draws.push({k:tool,q:[q]});save();setTool('sel')}}
 else if(sel&&drag.moved)save();
 drag=null;cur=[x,y];draw()};
