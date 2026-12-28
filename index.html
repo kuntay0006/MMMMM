@@ -51,6 +51,7 @@ main{position:relative}
 </nav>
 <div id="info"></div>
 <main><aside><div id="tools"></div><hr>
+<button id="mik" title="Mıknatıs" aria-label="Mıknatıs" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/></svg></button>
 <button id="del" title="Seçileni sil" aria-label="Seçileni sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
 <button id="clr" title="Tümünü sil" aria-label="Tümünü sil"><svg viewBox="0 0 24 24"><path d="M3 7h11M7 7V4h3v3M4.5 7l1 13h6l1-13M15 11l6 6M21 11l-6 6"/></svg></button>
 </aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div>
@@ -97,6 +98,21 @@ const Y=p=>(hi-p)/(hi-lo)*main(),P=y=>hi-y/main()*(hi-lo);
 const pt=(x,y)=>{const i=Math.round(I(x)),L=D.length-1;const t=i>L?new Date((gun(D[L].t)+(i-L)*PER[tf])*864e5).toISOString().slice(0,10):D[Math.max(0,i)].t;return{t,d:i<0?i:0,p:P(y)}};
 const idx=q=>{const L=D.length-1;if(q.t>D[L].t)return L+Math.round((gun(q.t)-gun(D[L].t))/PER[tf])+(q.d||0);let a=0,b=L;while(a<b){const m=a+b>>1;D[m].t<q.t?a=m+1:b=m}return a+(q.d||0)};
 const XY=q=>[X(idx(q)),Y(q.p)];
+// mıknatıs: iğne ucuna hafif çekim; imleç uzaklaşınca bırakır
+let dokun=false,mikAcik=true;
+function miknatis(x,y,k,capa){
+const yok={x,y,uc:null};if(!mikAcik||k==='v'||k==='sel'||x>=PW()||y>=main())return yok;
+const tol=dokun?16:10,uclar=i=>D[i]?[[X(i),Y(D[i].h)],[X(i),Y(D[i].l)]]:[];
+let en=null,m=tol;const c=Math.round(I(x)),yakin=Math.ceil(tol/step())+1;
+for(let i=c-yakin;i<=c+yakin;i++)for(const u of uclar(i)){const d=Math.hypot(u[0]-x,u[1]-y);if(d<m){m=d;en=u}}
+if(en)return{x:en[0],y:en[1],uc:en};
+m=tol*.6;let yy=y;
+const a=Math.max(0,Math.floor(end-n)),b=Math.min(D.length,Math.ceil(end));
+if(k==='h'||k==='sr'){for(let i=a;i<b;i++)for(const u of uclar(i)){const d=Math.abs(u[1]-y);if(d<m){m=d;yy=u[1];en=u}}}
+else if(k==='trend'&&capa){const[ax,ay]=capa;for(let i=a;i<b;i++)for(const u of uclar(i)){
+const t=(u[0]-ax)/(x-ax);if(!(t>.1&&t<1))continue; // iki nokta arasındaki mumlar
+const d=Math.abs(u[1]-(ay+(y-ay)*t));if(d<m){m=d;yy=ay+(u[1]-ay)/t;en=u}}}
+return{x,y:yy,uc:en}}
 const FIB=[0,.236,.382,.5,.618,.786,1];
 function segs(d){const[a,b]=d.q.map(XY),w=PW();
 if(d.k==='trend')return[[...a,...b]];
@@ -124,7 +140,8 @@ if(on.vol){const h=x.v/mv*PH()*.18;g.globalAlpha=.55;g.fillRect(cx-w/2,PH()-h,w,
 if(on.vol){let s=0;g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();D.forEach((x,i)=>{s+=x.v;if(i>=20)s-=D[i-20].v;if(i>=19)g[i===19?'moveTo':'lineTo'](X(i),PH()-s/20/mv*PH()*.18)});g.stroke()}
 [[21,'m21',C.a],[50,'m50',C.b]].forEach(([p,k,col])=>{if(!on[k])return;let s=0;g.strokeStyle=col;g.lineWidth=1.6;g.beginPath();D.forEach((x,i)=>{s+=x.c;if(i>=p)s-=D[i-p].c;if(i>=p-1)g[i===p-1?'moveTo':'lineTo'](X(i),Y(s/p))});g.stroke()});
 const last=D[D.length-1].c;
-draws.concat(pend&&cur?[{k:pend.k,q:[pend.q,pt(...cur)]}]:[]).forEach(d=>{
+const mk=cur&&tool!=='sel'?miknatis(cur[0],cur[1],tool,pend&&XY(pend.q)):null;
+draws.concat(pend&&mk?[{k:pend.k,q:[pend.q,pt(mk.x,mk.y)]}]:[]).forEach(d=>{
 const col=d.k==='sr'?(d.q[0].p<=last?C.up:C.down):C.ink;g.strokeStyle=g.fillStyle=col;g.lineWidth=d===sel?3:d.k==='sr'?2:1.2;
 segs(d).forEach(s=>{line(s[0],s[1],s[2],s[3]);if(d.k==='fib'){g.textAlign='right';g.fillText((s[4]*100).toFixed(1)+'%  '+fmt(s[5]),PW()-4,s[1]-7);g.textAlign='left'}});
 if(d.k==='sr'){g.textAlign='right';g.fillText((d.q[0].p<=last?'Destek ':'Direnç ')+fmt(d.q[0].p),PW()-4,Y(d.q[0].p)-8);g.textAlign='left'}
@@ -133,10 +150,11 @@ g.restore();
 for(let i=a;i<b;i++)if(i%every===0){g.fillStyle=C.mut;g.fillText(day(D[i].t),X(i)-28,H-10)}
 g.fillStyle=last>=D[D.length-1].o?C.up:C.down;g.fillRect(PW(),Y(last)-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(last),PW()+4,Y(last));
 const h=cur?D[Math.max(0,Math.min(D.length-1,Math.round(I(cur[0]))))]:D[D.length-1];
-if(cur&&cur[1]>=0&&cur[1]<main()){const y=cur[1];g.save();g.setLineDash([4,4]);g.lineWidth=1;g.strokeStyle=C.mut;line(0,y,PW(),y);
+if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash([4,4]);g.lineWidth=1;g.strokeStyle=C.mut;line(0,y,PW(),y);
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
+const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v8 · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v10 · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -151,7 +169,7 @@ const pos=e=>[e.offsetX,e.offsetY];
 const scale=v=>Math.max(.05,Math.min(20,v));
 const zoom=(f,x)=>{const i=I(x),m=Math.max(20,Math.min(Math.max(400,D.length),n*f));end=i+.5-x/PW()*m+m;n=m;clamp()};
 const clamp=()=>end=Math.max(10,Math.min(D.length+n*.6,end));
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);ptr.set(e.pointerId,[x,y]);msg='';
+cv.onpointerdown=e=>{dokun=e.pointerType==='touch';cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);ptr.set(e.pointerId,[x,y]);msg='';
 if(ptr.size===2){const[p,q]=[...ptr.values()];pinch=Math.hypot(p[0]-q[0],p[1]-q[1]);drag=null;return}
 drag={x,y,end,ky,off,moved:0,axis:x>PW()};
 if(drag.axis){sel=null;cur=null;draw();return}
@@ -166,12 +184,13 @@ cur=[x,y];
 if(drag){if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moved=1;
 if(drag.axis){ky=scale(drag.ky*Math.exp((y-drag.y)/150));cur=null}
 else if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=P(y)-P(drag.y);
-sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];const q=pt(X(o.i+di),0);q.p=o.p+dp;return q})}
+drag.uc=null;sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];
+if(drag.h>=0&&sel.k!=='v'){const s=miknatis(x,y,sel.k,sel.q.length>1&&XY(sel.q[1-j]));drag.uc=s.uc;return pt(s.x,s.y)}const q=pt(X(o.i+di),0);q.p=o.p+dp;return q})}
 else{end=drag.end-(x-drag.x)/step();clamp();if(ky!==1||drag.off)off=drag.off+(y-drag.y)/main()}}}
 draw()};
 cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(pinch){if(!ptr.size)pinch=null;drag=null;return}
 if(!drag)return;const[x,y]=pos(e);
-if(e.type==='pointerup'&&!drag.axis&&tool!=='sel'&&x<PW()&&y<PH()){const q=pt(x,y);
+if(e.type==='pointerup'&&!drag.axis&&tool!=='sel'&&x<PW()&&y<PH()){const s=miknatis(x,y,tool,pend&&XY(pend.q)),q=pt(s.x,s.y);
 if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:tool,q:[pend.q,q]});pend=null;save();setTool('sel')}}
 else{draws.push({k:tool,q:[q]});save();setTool('sel')}}
 else if(sel&&drag.moved)save();
@@ -216,6 +235,8 @@ const goster=v=>{$('izle').hidden=!v;$('ac').setAttribute('aria-pressed',v)};
 $('ac').onclick=()=>goster($('izle').hidden);if(innerWidth<=800)goster(false);
 const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
 Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({}))]).then(([a,son,u])=>kur(a,son,u)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
+mikAcik=oku('miknatis')!=='0';$('mik').setAttribute('aria-pressed',mikAcik);
+$('mik').onclick=()=>{mikAcik=!mikAcik;yaz('miknatis',mikAcik?'1':'0');$('mik').setAttribute('aria-pressed',mikAcik);draw()};
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
