@@ -24,8 +24,23 @@ aside svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;
 aside hr{width:28px;border:0;border-top:1px solid var(--line)}
 #alan{flex:1;min-width:0;position:relative}
 #alan canvas{position:absolute;inset:0;width:100%;height:100%}
+main{position:relative}
+#izle{width:clamp(290px,20%,420px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+#izle[hidden]{display:none}
+.bas,.sat{display:grid;grid-template-columns:1.15fr 1.1fr 1fr 1fr 30px;gap:4px}
+.bas{position:sticky;top:0;background:#000;padding:8px 0 6px;color:#999;text-align:center;z-index:1}
+.sat{margin-bottom:5px;content-visibility:auto;contain-intrinsic-size:auto 32px}
+.sat>*{min-width:0;height:32px;padding:0 2px;border-radius:6px;border:1px solid #2c2c31;background:linear-gradient(#2a2a30,#151518);box-shadow:inset 0 1px 0 #ffffff22,0 2px 3px #000,0 1px 0 #ffffff12;color:#eee;font:inherit;text-align:center;line-height:30px}
+.sat input{display:block;width:100%;background:#0c0c0e;box-shadow:inset 0 2px 4px #000,0 1px 0 #ffffff1c}
+.sat .ad{font-weight:600}
+.sat.kirmizi .ad{background:linear-gradient(#e5484d,#a11d23);color:#fff}
+.sat.yesil .ad{background:linear-gradient(#2fb872,#12764a);color:#fff}
+.sat .yildiz{font-size:18px;color:#aaa}
+.sat .yildiz[aria-pressed=true]{color:#ff9a1f;background:linear-gradient(#2a2a30,#151518);border-color:#2c2c31}
+@media(max-width:800px){#izle{position:absolute;inset:0 0 0 49px;width:auto;z-index:5}}
 </style></head><body>
 <nav>
+<button id="ac" aria-pressed="true">Liste</button>
 <input id="sym" list="liste" placeholder="Hisse kodu" aria-label="Hisse kodu"><datalist id="liste"></datalist>
 <button data-tf="G" aria-pressed="true">Günlük</button><button data-tf="H" aria-pressed="false">Haftalık</button><button data-tf="A" aria-pressed="false">Aylık</button>
 <label>CSV yükle<input id="file" type="file" accept=".csv,.txt"></label>
@@ -35,7 +50,8 @@ aside hr{width:28px;border:0;border-top:1px solid var(--line)}
 <main><aside><div id="tools"></div><hr>
 <button id="del" title="Seçileni sil" aria-label="Seçileni sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
 <button id="clr" title="Tümünü sil" aria-label="Tümünü sil"><svg viewBox="0 0 24 24"><path d="M3 7h11M7 7V4h3v3M4.5 7l1 13h6l1-13M15 11l6 6M21 11l-6 6"/></svg></button>
-</aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div></main>
+</aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div>
+<section id="izle" aria-label="Takip listesi"><div class="bas"><span>Hisse</span><span>Fiyat</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
@@ -169,6 +185,30 @@ async function hisse(s){try{const r=await fetch('data/'+s+'.csv',{cache:'no-cach
 $('sym').onchange=e=>{const s=e.target.value.trim().toUpperCase();if(s){hisse(s);e.target.blur()}};
 $('sym').onkeydown=e=>e.stopPropagation();
 fetch('data/semboller.json',{cache:'no-cache'}).then(r=>r.json()).then(a=>{a.forEach(s=>$('liste').append(new Option(s,s)));let s='THYAO';try{s=localStorage.getItem('son')||s}catch(e){}$('sym').value=s;hisse(s)}).catch(()=>{});
+// takip listesi
+const kayit=(k,d)=>{try{return JSON.parse(oku(k))||d}catch(e){return d}};
+let yild=kayit('yildiz',[]),deger=kayit('alarm',{}),fiyat={},satir={},kodlar=[];
+const sayi=x=>{x=x.trim();if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');return x?+x:NaN};
+function durum(k){const f=fiyat[k],[a,u]=deger[k]||['',''];if(f===undefined)return'';return sayi(a)>f?'kirmizi':sayi(u)<=f?'yesil':''}
+function sirala(){const odak=document.activeElement;
+const grup=k=>yild.includes(k)?0:durum(k)?1:2;
+kodlar.sort((a,b)=>grup(a)-grup(b)||(grup(a)?a.localeCompare(b,'tr'):yild.indexOf(a)-yild.indexOf(b)));
+for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);e.lastChild.textContent=yild.includes(k)?'★':'☆';e.lastChild.setAttribute('aria-pressed',yild.includes(k));$('satirlar').append(e)}
+if(odak&&odak!==document.activeElement&&$('izle').contains(odak))odak.focus({preventScroll:true})}
+function kur(liste,son){kodlar=liste.slice();fiyat=son;for(const k of kodlar){const e=document.createElement('div');
+const ad=document.createElement('button');ad.className='ad';ad.textContent=k;ad.onclick=()=>{$('sym').value=k;hisse(k);if(innerWidth<=800)goster(false)};
+const f=document.createElement('span');f.textContent=k in son?fmt(son[k]):'—';e.append(ad,f);
+[0,1].forEach(j=>{const i=document.createElement('input');i.inputMode='decimal';i.setAttribute('aria-label',k+(j?' üst değer':' alt değer'));i.value=(deger[k]||[])[j]||'';
+i.onchange=()=>{(deger[k]=deger[k]||['',''])[j]=i.value;yaz('alarm',JSON.stringify(deger));setTimeout(sirala)};
+i.onkeydown=ev=>{if(ev.key==='Enter')i.blur()};e.append(i)});
+const y=document.createElement('button');y.className='yildiz';y.setAttribute('aria-label',k+' yıldız');
+y.onclick=()=>{yild=yild.includes(k)?yild.filter(x=>x!==k):[k,...yild];yaz('yildiz',JSON.stringify(yild));sirala();if(yild[0]===k)$('izle').scrollTop=0};
+e.append(y);satir[k]=e}sirala()}
+$('izle').onkeydown=e=>e.stopPropagation();
+const goster=v=>{$('izle').hidden=!v;$('ac').setAttribute('aria-pressed',v)};
+$('ac').onclick=()=>goster($('izle').hidden);if(innerWidth<=800)goster(false);
+const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({}))]).then(([a,son])=>kur(a,son)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
