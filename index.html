@@ -133,8 +133,10 @@ g.restore();
 for(let i=a;i<b;i++)if(i%every===0){g.fillStyle=C.mut;g.fillText(day(D[i].t),X(i)-28,H-10)}
 g.fillStyle=last>=D[D.length-1].o?C.up:C.down;g.fillRect(PW(),Y(last)-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(last),PW()+4,Y(last));
 const h=cur?D[Math.max(0,Math.min(D.length-1,Math.round(I(cur[0]))))]:D[D.length-1];
+if(cur&&cur[1]>=0&&cur[1]<main()){const y=cur[1];g.save();g.setLineDash([4,4]);g.lineWidth=1;g.strokeStyle=C.mut;line(0,y,PW(),y);
+g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v8 · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -174,6 +176,7 @@ if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:too
 else{draws.push({k:tool,q:[q]});save();setTool('sel')}}
 else if(sel&&drag.moved)save();
 drag=null;cur=[x,y];draw()};
+cv.onpointerleave=e=>{if(e.pointerType==='mouse'&&!drag){cur=null;draw()}};
 cv.onwheel=e=>{e.preventDefault();const f=e.deltaY>0?1.12:.89;if(e.offsetX>PW())ky=scale(ky*f);else zoom(f,e.offsetX);draw()};
 cv.ondblclick=e=>{if(e.offsetX>PW()){ky=1;off=0;draw()}};
 document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf=b.dataset.tf;document.querySelectorAll('[data-tf]').forEach(x=>x.setAttribute('aria-pressed',x===b));D=agg(RAW);sel=pend=null;cur=null;reset()});
