@@ -25,14 +25,17 @@ aside hr{width:28px;border:0;border-top:1px solid var(--line)}
 #alan{flex:1;min-width:0;position:relative}
 #alan canvas{position:absolute;inset:0;width:100%;height:100%}
 main{position:relative}
-#izle{width:clamp(290px,20%,420px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+#izle{width:clamp(320px,20%,440px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
 #izle[hidden]{display:none}
-.bas,.sat{display:grid;grid-template-columns:1.15fr 1.1fr 1fr 1fr 30px;gap:4px}
+.bas,.sat{display:grid;grid-template-columns:26px 1.15fr 1.1fr 1fr 1fr 30px;gap:4px}
 .bas{position:sticky;top:0;background:#000;padding:8px 0 6px;color:#999;text-align:center;z-index:1}
 .sat{margin-bottom:5px;content-visibility:auto;contain-intrinsic-size:auto 32px}
 .sat>*{min-width:0;height:32px;padding:0 2px;border-radius:6px;border:1px solid #2c2c31;background:linear-gradient(#2a2a30,#151518);box-shadow:inset 0 1px 0 #ffffff22,0 2px 3px #000,0 1px 0 #ffffff12;color:#eee;font:inherit;text-align:center;line-height:30px}
 .sat input{display:block;width:100%;background:#0c0c0e;box-shadow:inset 0 2px 4px #000,0 1px 0 #ffffff1c}
 .sat .ad{font-weight:600}
+.sat .daire{display:flex;align-items:center;justify-content:center}
+.daire::before{content:"";width:11px;height:11px;border-radius:50%;border:1.5px solid #999}
+.daire[aria-pressed=true]::before{background:#2fd17c;border-color:#2fd17c}
 .sat.kirmizi .ad{background:linear-gradient(#e5484d,#a11d23);color:#fff}
 .sat.yesil .ad{background:linear-gradient(#2fb872,#12764a);color:#fff}
 .sat .yildiz{font-size:18px;color:#aaa}
@@ -51,7 +54,7 @@ main{position:relative}
 <button id="del" title="Seçileni sil" aria-label="Seçileni sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
 <button id="clr" title="Tümünü sil" aria-label="Tümünü sil"><svg viewBox="0 0 24 24"><path d="M3 7h11M7 7V4h3v3M4.5 7l1 13h6l1-13M15 11l6 6M21 11l-6 6"/></svg></button>
 </aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div>
-<section id="izle" aria-label="Takip listesi"><div class="bas"><span>Hisse</span><span>Fiyat</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
+<section id="izle" aria-label="Takip listesi"><div class="bas"><span title="21 günlük ortalamanın üzerinde">21</span><span>Hisse</span><span>Fiyat</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
@@ -187,17 +190,19 @@ $('sym').onkeydown=e=>e.stopPropagation();
 fetch('data/semboller.json',{cache:'no-cache'}).then(r=>r.json()).then(a=>{a.forEach(s=>$('liste').append(new Option(s,s)));let s='THYAO';try{s=localStorage.getItem('son')||s}catch(e){}$('sym').value=s;hisse(s)}).catch(()=>{});
 // takip listesi
 const kayit=(k,d)=>{try{return JSON.parse(oku(k))||d}catch(e){return d}};
-let yild=kayit('yildiz',[]),deger=kayit('alarm',{}),fiyat={},satir={},kodlar=[];
+let yild=kayit('yildiz',[]),deger=kayit('alarm',{}),fiyat={},satir={},kodlar=[],ust={},kapali=kayit('daire',{});
+const dolu=k=>!!ust[k]&&kapali[k]!==ust[k]; // ust[k]: son yukarı kesişme tarihi
 const sayi=x=>{x=x.trim();if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');return x?+x:NaN};
 function durum(k){const f=fiyat[k],[a,u]=deger[k]||['',''];if(f===undefined)return'';return sayi(a)>f?'kirmizi':sayi(u)<=f?'yesil':''}
 function sirala(){const odak=document.activeElement;
-const grup=k=>yild.includes(k)?0:durum(k)?1:2;
+const grup=k=>yild.includes(k)?0:durum(k)?1:dolu(k)?2:3;
 kodlar.sort((a,b)=>grup(a)-grup(b)||(grup(a)?a.localeCompare(b,'tr'):yild.indexOf(a)-yild.indexOf(b)));
-for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);e.lastChild.textContent=yild.includes(k)?'★':'☆';e.lastChild.setAttribute('aria-pressed',yild.includes(k));$('satirlar').append(e)}
+for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);e.firstChild.setAttribute('aria-pressed',dolu(k));e.lastChild.textContent=yild.includes(k)?'★':'☆';e.lastChild.setAttribute('aria-pressed',yild.includes(k));$('satirlar').append(e)}
 if(odak&&odak!==document.activeElement&&$('izle').contains(odak))odak.focus({preventScroll:true})}
-function kur(liste,son){kodlar=liste.slice();fiyat=son;for(const k of kodlar){const e=document.createElement('div');
+function kur(liste,son,u){kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
 const ad=document.createElement('button');ad.className='ad';ad.textContent=k;ad.onclick=()=>{$('sym').value=k;hisse(k);if(innerWidth<=800)goster(false)};
-const f=document.createElement('span');f.textContent=k in son?fmt(son[k]):'—';e.append(ad,f);
+const f=document.createElement('span');f.textContent=k in son?fmt(son[k]):'—';const o=document.createElement('button');o.className='daire';o.setAttribute('aria-label',k+' 21 günlük ortalama işareti');
+o.onclick=()=>{if(!dolu(k))return;kapali[k]=ust[k];yaz('daire',JSON.stringify(kapali));sirala()};e.append(o,ad,f);
 [0,1].forEach(j=>{const i=document.createElement('input');i.inputMode='decimal';i.setAttribute('aria-label',k+(j?' üst değer':' alt değer'));i.value=(deger[k]||[])[j]||'';
 i.onchange=()=>{(deger[k]=deger[k]||['',''])[j]=i.value;yaz('alarm',JSON.stringify(deger));setTimeout(sirala)};
 i.onkeydown=ev=>{if(ev.key==='Enter')i.blur()};e.append(i)});
@@ -208,7 +213,7 @@ $('izle').onkeydown=e=>e.stopPropagation();
 const goster=v=>{$('izle').hidden=!v;$('ac').setAttribute('aria-pressed',v)};
 $('ac').onclick=()=>goster($('izle').hidden);if(innerWidth<=800)goster(false);
 const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({}))]).then(([a,son])=>kur(a,son)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
+Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({}))]).then(([a,son,u])=>kur(a,son,u)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
