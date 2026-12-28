@@ -16,17 +16,26 @@ button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--
 canvas{flex:1;width:100%;min-height:0;touch-action:none}
 input[type=file]{display:none}
 #sym{font:inherit;width:9em;flex:none;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:8px}
+main{flex:1;display:flex;min-height:0}
+aside{width:49px;flex:none;overflow-y:auto;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:4px 0;gap:4px}
+#tools{display:flex;flex-direction:column;gap:4px}
+aside button{width:40px;height:40px;flex:none;padding:7px;border-color:transparent}
+aside svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+aside hr{width:28px;border:0;border-top:1px solid var(--line)}
+#alan{flex:1;min-width:0;position:relative}
+#alan canvas{position:absolute;inset:0;width:100%;height:100%}
 </style></head><body>
 <nav>
 <input id="sym" list="liste" placeholder="Hisse kodu" aria-label="Hisse kodu"><datalist id="liste"></datalist>
 <button data-tf="G" aria-pressed="true">Günlük</button><button data-tf="H" aria-pressed="false">Haftalık</button><button data-tf="A" aria-pressed="false">Aylık</button>
 <label>CSV yükle<input id="file" type="file" accept=".csv,.txt"></label>
 <button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button>
-<button id="del">Seçileni sil</button><button id="clr">Tümünü sil</button>
 </nav>
-<nav id="tools"></nav>
 <div id="info"></div>
-<canvas id="c" aria-label="Fiyat grafiği"></canvas>
+<main><aside><div id="tools"></div><hr>
+<button id="del" title="Seçileni sil" aria-label="Seçileni sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+<button id="clr" title="Tümünü sil" aria-label="Tümünü sil"><svg viewBox="0 0 24 24"><path d="M3 7h11M7 7V4h3v3M4.5 7l1 13h6l1-13M15 11l6 6M21 11l-6 6"/></svg></button>
+</aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
@@ -108,7 +117,13 @@ const h=cur?D[Math.max(0,Math.min(D.length-1,Math.round(I(cur[0]))))]:D[D.length
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
 $('info').textContent=`${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
-for(const k in TOOLS){const x=document.createElement('button');x.textContent=TOOLS[k][0];x.dataset.k=k;x.onclick=()=>setTool(k);$('tools').append(x)}
+const IK={sel:'<path d="M12 3v18M3 12h18"/>',
+trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
+sr:'<path d="M3 6h18M3 18h18M5 15l4-6 4 4 6-5"/>',
+h:'<path d="M2 12h8M14 12h8"/><circle cx="12" cy="12" r="2"/>',
+v:'<path d="M12 2v8M12 14v8"/><circle cx="12" cy="12" r="2"/>',
+fib:'<path d="M3 4h18M3 9h18M3 13h18M3 20h18"/>'};
+for(const k in TOOLS){const x=document.createElement('button');x.innerHTML='<svg viewBox="0 0 24 24">'+IK[k]+'</svg>';x.title=TOOLS[k][0];x.setAttribute('aria-label',TOOLS[k][0]);x.dataset.k=k;x.onclick=()=>setTool(k);$('tools').append(x)}
 function dist(x,y,[x1,y1,x2,y2]){const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-x1-t*dx,y-y1-t*dy)}
 const ptr=new Map();let drag=null,pinch=null;
 const pos=e=>[e.offsetX,e.offsetY];
@@ -136,8 +151,8 @@ draw()};
 cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(pinch){if(!ptr.size)pinch=null;drag=null;return}
 if(!drag)return;const[x,y]=pos(e);
 if(e.type==='pointerup'&&!drag.axis&&tool!=='sel'&&x<PW()&&y<PH()){const q=pt(x,y);
-if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:tool,q:[pend.q,q]});pend=null;save()}}
-else{draws.push({k:tool,q:[q]});save()}}
+if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:tool,q:[pend.q,q]});pend=null;save();setTool('sel')}}
+else{draws.push({k:tool,q:[q]});save();setTool('sel')}}
 else if(sel&&drag.moved)save();
 drag=null;cur=[x,y];draw()};
 cv.onwheel=e=>{e.preventDefault();const f=e.deltaY>0?1.12:.89;if(e.offsetX>PW())ky=scale(ky*f);else zoom(f,e.offsetX);draw()};
@@ -146,7 +161,7 @@ document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf=b.dataset.tf
 ['m21','m50','vol'].forEach(k=>$(k).onclick=()=>{on[k]^=1;$(k).setAttribute('aria-pressed',!!on[k]);draw()});
 const del=()=>{if(sel){draws=draws.filter(d=>d!==sel);sel=null;save()}else msg='Silmek için İmleç ile bir çizgi seç.';draw()};
 $('del').onclick=del;
-let arm;$('clr').onclick=()=>{const b=$('clr');if(!arm){b.textContent='Emin misin?';arm=setTimeout(()=>{arm=0;b.textContent='Tümünü sil'},3000);return}clearTimeout(arm);arm=0;b.textContent='Tümünü sil';draws=[];sel=pend=null;save();draw()};
+let arm;$('clr').onclick=()=>{const b=$('clr'),kapat=()=>{arm=0;msg='';b.setAttribute('aria-pressed',false)};if(!arm){msg='Hepsini silmek için aynı düğmeye tekrar bas.';b.setAttribute('aria-pressed',true);arm=setTimeout(()=>{kapat();draw()},3000);draw();return}clearTimeout(arm);kapat();draws=[];sel=pend=null;save();draw()};
 onkeydown=e=>{if(e.key==='Delete'||e.key==='Backspace')del();if(e.key==='Escape')setTool('sel')};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();let t=new TextDecoder().decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1254').decode(buf);const a=parse(t);name=f.name.replace(/\.\w+$/,'');msg='';setData(a)}catch(x){msg='Dosya okunamadı. Tarih, Açılış, Yüksek, Düşük, Kapanış sütunları gerekli.';draw()}e.target.value=''};
 setData(sample());setTool('sel');
