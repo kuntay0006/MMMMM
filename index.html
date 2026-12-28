@@ -19,6 +19,7 @@ input[type=file]{display:none}
 </style></head><body>
 <nav>
 <input id="sym" list="liste" placeholder="Hisse kodu" aria-label="Hisse kodu"><datalist id="liste"></datalist>
+<button data-tf="G" aria-pressed="true">Günlük</button><button data-tf="H" aria-pressed="false">Haftalık</button><button data-tf="A" aria-pressed="false">Aylık</button>
 <label>CSV yükle<input id="file" type="file" accept=".csv,.txt"></label>
 <button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button>
 <button id="del">Seçileni sil</button><button id="clr">Tümünü sil</button>
@@ -29,7 +30,7 @@ input[type=file]{display:none}
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
-let D=[],name='Örnek veri',draws=[],tool='sel',sel=null,pend=null,cur=null,n=90,end=0,W,H,lo,hi,msg='';
+let RAW=[],tf='G',ky=1,off=0,D=[],name='Örnek veri',draws=[],tool='sel',sel=null,pend=null,cur=null,n=90,end=0,W,H,lo,hi,msg='';
 const on={m21:1,m50:1,vol:1},R=56,AX=20;
 function sample(){let p=100,s=7,r=()=>(s=s*16807%2147483647)/2147483647,d=new Date(2026,0,2),a=[];while(a.length<240){if(d.getDay()%6){const o=p,c=o*(1+(r()-.48)*.045);a.push({t:d.toISOString().slice(0,10),o,c,h:Math.max(o,c)*(1+r()*.015),l:Math.min(o,c)*(1-r()*.015),v:2e6+r()*8e6});p=c}d.setDate(d.getDate()+1)}return a}
 function parse(text){
@@ -48,15 +49,21 @@ const date=x=>{const m=x.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);return m?
 const a=L.slice(1).map(split).map(f=>({t:date(f[i.t]||''),o:num(f[i.o]),h:num(f[i.h]),l:num(f[i.l]),c:num(f[i.c]),v:num(f[i.v])||0})).filter(b=>/^\d{4}-/.test(b.t)&&[b.o,b.h,b.l,b.c].every(v=>v>0)).sort((a,b)=>a.t<b.t?-1:1);
 if(!a.length)throw 0;return a}
 const key=()=>'bg:'+name;
+const gun=t=>Date.parse(t)/864e5;
+const PER={G:1.4,H:7,A:30.44};
+function agg(a){if(tf==='G')return a;const out=[];let k0;for(const x of a){const k=tf==='A'?x.t.slice(0,7):Math.floor((gun(x.t)+3)/7);const b=out[out.length-1];
+if(k!==k0){out.push({...x});k0=k}else{b.h=Math.max(b.h,x.h);b.l=Math.min(b.l,x.l);b.c=x.c;b.v+=x.v;b.t=x.t}}return out}
+const setData=a=>{RAW=a;D=agg(a);load()};
 const save=()=>{try{localStorage.setItem(key(),JSON.stringify(draws))}catch(e){}};
-function load(){draws=[];try{draws=JSON.parse(localStorage.getItem(key()))||[]}catch(e){}sel=pend=null;end=D.length+4;draw()}
+function load(){draws=[];try{draws=JSON.parse(localStorage.getItem(key()))||[]}catch(e){}sel=pend=null;reset()}
+function reset(){n=90;ky=1;off=0;end=D.length+4;draw()}
 const PW=()=>W-R,PH=()=>H-AX,step=()=>PW()/n;
 const X=i=>(i-(end-n)+.5)*step(),I=x=>x/step()+end-n-.5;
 const main=()=>PH()*(on.vol?.8:1);
 const Y=p=>(hi-p)/(hi-lo)*main(),P=y=>hi-y/main()*(hi-lo);
 // çizim noktaları tarih + ileri mum sayısı olarak saklanır
-const pt=(x,y)=>{const i=Math.round(I(x)),k=Math.max(0,Math.min(D.length-1,i));return{t:D[k].t,d:i-k,p:P(y)}};
-const idx=q=>{let a=0,b=D.length-1;while(a<b){const m=a+b>>1;D[m].t<q.t?a=m+1:b=m}return a+q.d};
+const pt=(x,y)=>{const i=Math.round(I(x)),L=D.length-1;const t=i>L?new Date((gun(D[L].t)+(i-L)*PER[tf])*864e5).toISOString().slice(0,10):D[Math.max(0,i)].t;return{t,d:i<0?i:0,p:P(y)}};
+const idx=q=>{const L=D.length-1;if(q.t>D[L].t)return L+Math.round((gun(q.t)-gun(D[L].t))/PER[tf])+(q.d||0);let a=0,b=L;while(a<b){const m=a+b>>1;D[m].t<q.t?a=m+1:b=m}return a+(q.d||0)};
 const XY=q=>[X(idx(q)),Y(q.p)];
 const FIB=[0,.236,.382,.5,.618,.786,1];
 function segs(d){const[a,b]=d.q.map(XY),w=PW();
@@ -72,9 +79,11 @@ function draw(){
 const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);
 const a=Math.max(0,Math.floor(end-n)),b=Math.min(D.length,Math.ceil(end)),V=D.slice(a,b);
 lo=Math.min(...V.map(x=>x.l));hi=Math.max(...V.map(x=>x.h));const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
+const half=(hi-lo)/2*ky,mid=(hi+lo)/2+off*half*2;lo=mid-half;hi=mid+half;
 const C={};['ink','mut','line','up','down','a','b','bg'].forEach(k=>C[k]=css('--'+k));
 g.font='11px system-ui';g.lineWidth=1;g.textBaseline='middle';
-for(let k=1;k<6;k++){const y=main()*k/6;g.strokeStyle=C.line;line(0,y,PW(),y);g.fillStyle=C.mut;g.fillText(fmt(P(y)),PW()+4,y)}
+const raw=(hi-lo)/Math.max(2,main()/45),mag=10**Math.floor(Math.log10(raw)),tik=[1,2,2.5,5,10].find(m=>m*mag>=raw)*mag;
+for(let p=Math.ceil(lo/tik)*tik;p<hi;p+=tik){const y=Y(p);g.strokeStyle=C.line;line(0,y,PW(),y);g.fillStyle=C.mut;g.fillText(fmt(p),PW()+4,y)}
 const every=Math.ceil(80/step());
 g.save();g.beginPath();g.rect(0,0,PW(),PH());g.clip();
 const mv=Math.max(...V.map(x=>x.v))||1,w=Math.max(1,step()*.65);
@@ -98,11 +107,13 @@ for(const k in TOOLS){const x=document.createElement('button');x.textContent=TOO
 function dist(x,y,[x1,y1,x2,y2]){const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-x1-t*dx,y-y1-t*dy)}
 const ptr=new Map();let drag=null,pinch=null;
 const pos=e=>[e.offsetX,e.offsetY];
-const zoom=(f,x)=>{const i=I(x),m=Math.max(20,Math.min(400,n*f));end=i+.5-x/PW()*m+m;n=m;clamp()};
+const scale=v=>Math.max(.05,Math.min(20,v));
+const zoom=(f,x)=>{const i=I(x),m=Math.max(20,Math.min(Math.max(400,D.length),n*f));end=i+.5-x/PW()*m+m;n=m;clamp()};
 const clamp=()=>end=Math.max(10,Math.min(D.length+n*.6,end));
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);ptr.set(e.pointerId,[x,y]);msg='';
 if(ptr.size===2){const[p,q]=[...ptr.values()];pinch=Math.hypot(p[0]-q[0],p[1]-q[1]);drag=null;return}
-drag={x,y,end,moved:0};
+drag={x,y,end,ky,off,moved:0,axis:x>PW()};
+if(drag.axis){sel=null;cur=null;draw();return}
 if(tool==='sel'){const tol=e.pointerType==='touch'?18:8;
 const handle=sel?sel.q.findIndex(q=>{const[a,b]=XY(q);return Math.hypot(a-x,(sel.k==='v'?PH()/2:b)-y)<tol+4}):-1;
 if(handle<0)sel=[...draws].reverse().find(d=>segs(d).some(s=>dist(x,y,s)<tol))||null;
@@ -112,26 +123,29 @@ cv.onpointermove=e=>{const[x,y]=pos(e);if(ptr.has(e.pointerId))ptr.set(e.pointer
 if(pinch&&ptr.size===2){const[p,q]=[...ptr.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>10)zoom(pinch/d,(p[0]+q[0])/2);pinch=d;draw();return}
 cur=[x,y];
 if(drag){if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moved=1;
-if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=P(y)-P(drag.y);
+if(drag.axis){ky=scale(drag.ky*Math.exp((y-drag.y)/150));cur=null}
+else if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=P(y)-P(drag.y);
 sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];const q=pt(X(o.i+di),0);q.p=o.p+dp;return q})}
-else{end=drag.end-(x-drag.x)/step();clamp()}}}
+else{end=drag.end-(x-drag.x)/step();clamp();if(ky!==1||drag.off)off=drag.off+(y-drag.y)/main()}}}
 draw()};
 cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(pinch){if(!ptr.size)pinch=null;drag=null;return}
 if(!drag)return;const[x,y]=pos(e);
-if(e.type==='pointerup'&&tool!=='sel'&&x<PW()&&y<PH()){const q=pt(x,y);
+if(e.type==='pointerup'&&!drag.axis&&tool!=='sel'&&x<PW()&&y<PH()){const q=pt(x,y);
 if(tool==='trend'||tool==='fib'){if(!pend)pend={k:tool,q};else{draws.push({k:tool,q:[pend.q,q]});pend=null;save()}}
 else{draws.push({k:tool,q:[q]});save()}}
 else if(sel&&drag.moved)save();
 drag=null;cur=[x,y];draw()};
-cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89,e.offsetX);draw()};
+cv.onwheel=e=>{e.preventDefault();const f=e.deltaY>0?1.12:.89;if(e.offsetX>PW())ky=scale(ky*f);else zoom(f,e.offsetX);draw()};
+cv.ondblclick=e=>{if(e.offsetX>PW()){ky=1;off=0;draw()}};
+document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf=b.dataset.tf;document.querySelectorAll('[data-tf]').forEach(x=>x.setAttribute('aria-pressed',x===b));D=agg(RAW);sel=pend=null;cur=null;reset()});
 ['m21','m50','vol'].forEach(k=>$(k).onclick=()=>{on[k]^=1;$(k).setAttribute('aria-pressed',!!on[k]);draw()});
 const del=()=>{if(sel){draws=draws.filter(d=>d!==sel);sel=null;save()}else msg='Silmek için İmleç ile bir çizgi seç.';draw()};
 $('del').onclick=del;
 let arm;$('clr').onclick=()=>{const b=$('clr');if(!arm){b.textContent='Emin misin?';arm=setTimeout(()=>{arm=0;b.textContent='Tümünü sil'},3000);return}clearTimeout(arm);arm=0;b.textContent='Tümünü sil';draws=[];sel=pend=null;save();draw()};
 onkeydown=e=>{if(e.key==='Delete'||e.key==='Backspace')del();if(e.key==='Escape')setTool('sel')};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();let t=new TextDecoder().decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1254').decode(buf);D=parse(t);name=f.name.replace(/\.\w+$/,'');msg='';load()}catch(x){msg='Dosya okunamadı. Tarih, Açılış, Yüksek, Düşük, Kapanış sütunları gerekli.';draw()}e.target.value=''};
-D=sample();load();setTool('sel');
-async function hisse(s){try{const r=await fetch('data/'+s+'.csv',{cache:'no-cache'});if(!r.ok)throw 0;D=parse(await r.text());name=s;msg='';try{localStorage.setItem('son',s)}catch(e){}load()}catch(e){msg=s+' için veri bulunamadı.';draw()}}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();let t=new TextDecoder().decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1254').decode(buf);const a=parse(t);name=f.name.replace(/\.\w+$/,'');msg='';setData(a)}catch(x){msg='Dosya okunamadı. Tarih, Açılış, Yüksek, Düşük, Kapanış sütunları gerekli.';draw()}e.target.value=''};
+setData(sample());setTool('sel');
+async function hisse(s){try{const r=await fetch('data/'+s+'.csv',{cache:'no-cache'});if(!r.ok)throw 0;const a=parse(await r.text());name=s;msg='';try{localStorage.setItem('son',s)}catch(e){}setData(a)}catch(e){msg=s+' için veri bulunamadı.';draw()}}
 $('sym').onchange=e=>{const s=e.target.value.trim().toUpperCase();if(s){hisse(s);e.target.blur()}};
 $('sym').onkeydown=e=>e.stopPropagation();
 fetch('data/semboller.json',{cache:'no-cache'}).then(r=>r.json()).then(a=>{a.forEach(s=>$('liste').append(new Option(s,s)));let s='THYAO';try{s=localStorage.getItem('son')||s}catch(e){}$('sym').value=s;hisse(s)}).catch(()=>{});

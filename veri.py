@@ -9,7 +9,7 @@ semboller = sorted({s.strip() for s in bp.companies()["ticker"] if s.strip().isa
 tamam = []
 for i in range(0, len(semboller), 50):
     grup = semboller[i:i + 50]
-    df = yf.download([s + ".IS" for s in grup], period="3y", interval="1d",
+    df = yf.download([s + ".IS" for s in grup], period="max", interval="1d",
                      group_by="ticker", auto_adjust=False, progress=False)
     for s in grup:
         try:
