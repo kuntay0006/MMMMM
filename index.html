@@ -35,7 +35,8 @@ main{position:relative}
 .sat .ad{font-weight:600}
 .sat .daire{display:flex;align-items:center;justify-content:center}
 .daire::before{content:"";width:11px;height:11px;border-radius:50%;border:1.5px solid #999}
-.daire[aria-pressed=true]::before{background:#2fd17c;border-color:#2fd17c}
+.sat .daire[aria-pressed=true]{background:linear-gradient(#2a2a30,#151518);border-color:#2c2c31}
+.daire[aria-pressed=true]::before{background:#7fbf9a;border-color:#7fbf9a}
 .sat.kirmizi .ad{background:linear-gradient(#e5484d,#a11d23);color:#fff}
 .sat.yesil .ad{background:linear-gradient(#2fb872,#12764a);color:#fff}
 .sat .yildiz{font-size:18px;color:#aaa}
@@ -46,7 +47,6 @@ main{position:relative}
 <button id="ac" aria-pressed="true">Liste</button>
 <input id="sym" list="liste" placeholder="Hisse kodu" aria-label="Hisse kodu"><datalist id="liste"></datalist>
 <button data-tf="G" aria-pressed="true">Günlük</button><button data-tf="H" aria-pressed="false">Haftalık</button><button data-tf="A" aria-pressed="false">Aylık</button>
-<label>CSV yükle<input id="file" type="file" accept=".csv,.txt"></label>
 <button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button>
 </nav>
 <div id="info"></div>
@@ -182,7 +182,6 @@ const del=()=>{if(sel){draws=draws.filter(d=>d!==sel);sel=null;save()}else msg='
 $('del').onclick=del;
 let arm;$('clr').onclick=()=>{const b=$('clr'),kapat=()=>{arm=0;msg='';b.setAttribute('aria-pressed',false)};if(!arm){msg='Hepsini silmek için aynı düğmeye tekrar bas.';b.setAttribute('aria-pressed',true);arm=setTimeout(()=>{kapat();draw()},3000);draw();return}clearTimeout(arm);kapat();draws=[];sel=pend=null;save();draw()};
 onkeydown=e=>{if(e.key==='Delete'||e.key==='Backspace')del();if(e.key==='Escape')setTool('sel')};
-$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const buf=await f.arrayBuffer();let t=new TextDecoder().decode(buf);if(t.includes('\uFFFD'))t=new TextDecoder('windows-1254').decode(buf);const a=parse(t);name=f.name.replace(/\.\w+$/,'');msg='';setData(a)}catch(x){msg='Dosya okunamadı. Tarih, Açılış, Yüksek, Düşük, Kapanış sütunları gerekli.';draw()}e.target.value=''};
 setData(sample());setTool('sel');
 async function hisse(s){try{const r=await fetch('data/'+s+'.csv',{cache:'no-cache'});if(!r.ok)throw 0;const a=parse(await r.text());name=s;msg='';try{localStorage.setItem('son',s)}catch(e){}setData(a)}catch(e){msg=s+' için veri bulunamadı.';draw()}}
 $('sym').onchange=e=>{const s=e.target.value.trim().toUpperCase();if(s){hisse(s);e.target.blur()}};
