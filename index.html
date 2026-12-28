@@ -101,7 +101,7 @@ const pt=(x,y)=>{const i=Math.round(I(x)),L=D.length-1;const t=i>L?new Date((gun
 const idx=q=>{const L=D.length-1;if(q.t>D[L].t)return L+Math.round((gun(q.t)-gun(D[L].t))/PER[tf])+(q.d||0);let a=0,b=L;while(a<b){const m=a+b>>1;D[m].t<q.t?a=m+1:b=m}return a+(q.d||0)};
 const XY=q=>[X(idx(q)),Y(q.p)];
 // mıknatıs: iğne ucuna hafif çekim; imleç uzaklaşınca bırakır
-let dokun=false,mikAcik=true;
+let dokun=false,mikAcik=true,zaman='';
 function miknatis(x,y,k,capa){
 const yok={x,y,uc:null};if(!mikAcik||k==='v'||k==='sel'||x>=PW()||y>=main())return yok;
 const tol=dokun?16:10,uclar=i=>D[i]?[[X(i),Y(D[i].h)],[X(i),Y(D[i].l)]]:[];
@@ -162,7 +162,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v12 · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v13${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -248,6 +248,7 @@ const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json(
 Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({}))]).then(([a,son,u])=>kur(a,son,u)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
 mikAcik=oku('miknatis')!=='0';$('mik').setAttribute('aria-pressed',mikAcik);
 $('mik').onclick=()=>{mikAcik=!mikAcik;yaz('miknatis',mikAcik?'1':'0');$('mik').setAttribute('aria-pressed',mikAcik);draw()};
+fetch('data/zaman.json',{cache:'no-cache'}).then(r=>r.ok?r.json():'').then(z=>{zaman=z;draw()}).catch(()=>{});
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
