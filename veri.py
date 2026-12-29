@@ -89,13 +89,17 @@ print(f"Günün mumu: {n} hisse")
 if n < 300:
     sys.exit("TradingView'den çok az veri geldi, site güncellenmedi.")
 
-tamam, son, ust = [], {}, {}
+tamam, son, ust, kap = [], {}, {}, {}
 for s in semboller:
     d = oku(s)
     if len(d) < 2:
         continue
     tamam.append(s)
     son[s] = round(float(d["Close"].iloc[-1]), 4)
+    kirdi = (d["Close"].tail(100) > d["High"].tail(100).rolling(20).max().shift(1)).tolist()
+    if kirdi[-1]:  # 20 günlük zirve kırılımının başladığı gün
+        alt = [j for j, x in enumerate(kirdi) if not x]
+        kap[s] = d.index[-len(kirdi) + (alt[-1] + 1 if alt else 0)]
     k = d["Close"].tail(400)
     uzerinde = (k > k.rolling(21).mean()).tolist()
     if uzerinde[-1]:  # kesintisiz üzerinde kalmaya başladığı ilk gün
@@ -104,5 +108,6 @@ for s in semboller:
 (out / "semboller.json").write_text(json.dumps(tamam))
 (out / "son.json").write_text(json.dumps(son))
 (out / "degisim.json").write_text(json.dumps(degisim))
+(out / "kap.json").write_text(json.dumps(kap))
 (out / "ust.json").write_text(json.dumps(ust))
 (out / "zaman.json").write_text(json.dumps(datetime.now(TR).strftime("%d.%m %H:%M")))
