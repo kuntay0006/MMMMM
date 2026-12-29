@@ -89,7 +89,9 @@ const setData=a=>{RAW=a;D=agg(a);load()};
 const mem={};
 const oku=k=>{if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch(e){return null}};
 const yaz=(k,v)=>{if(/^(bg:|yildiz$|alarm$|daire$)/.test(k)&&oku(k)!==v&&oku('anahtar'))planla();mem[k]=v;try{localStorage.setItem(k,v)}catch(e){msg='Tarayıcı kayda izin vermiyor; çizimler sayfa kapanınca kaybolur.'}};
-const save=()=>yaz(key(),JSON.stringify(draws));
+const gecmisi={};
+const save=()=>{const eski=oku(key())||'[]',yeni=JSON.stringify(draws);if(eski!==yeni)(gecmisi[key()]=gecmisi[key()]||[]).push(eski);yaz(key(),yeni)};
+function geriAl(){if(pend){pend=null;draw();return}const e=(gecmisi[key()]||[]).pop();if(e===undefined){msg='Geri alınacak çizim hareketi yok.'}else{draws=JSON.parse(e);sel=null;olcum=null;yaz(key(),e)}draw()}
 function load(){draws=[];try{draws=JSON.parse(oku(key()))||[]}catch(e){}sel=pend=null;reset()}
 function reset(){olcum=null;let v;try{v=JSON.parse(oku('gv:'+tf+name))}catch(e){}
 n=v?v.n:90;ky=v?v.ky:1;off=v?v.off:0;end=D.length+(v?v.s:4);draw()}
@@ -153,7 +155,7 @@ if(on.vol){let s=0;g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();D.forEach((
 const last=D[D.length-1].c;
 const mk=cur&&tool!=='sel'?mikCiz(cur[0],cur[1]):null;
 draws.concat(pend&&mk&&pend.k!=='olcu'?[{k:pend.k,q:pend.q2?[pend.q,pend.q2,pt(mk.x,mk.y)]:[pend.q,pt(mk.x,mk.y)]}]:[]).forEach(d=>{
-const col=d.k==='sr'?(d.q[0].p<=last?C.up:C.down):C.ink;g.strokeStyle=g.fillStyle=d.k==='h'||d.k==='trend'?'#f5d033':col;g.lineWidth=d.k==='trend'?(d===sel?3.8:2.5):d.k==='h'?(d===sel?2:1):d===sel?3:d.k==='sr'?2:1.2;g.setLineDash(d.k==='h'?[5,4]:[]);
+const col=d.k==='sr'?(d.q[0].p<=last?C.up:C.down):C.ink;g.strokeStyle=g.fillStyle=d.k==='h'||d.k==='trend'?'#f5d033':d.k==='kanal'?'#7ec8f5':col;g.lineWidth=d.k==='trend'?(d===sel?3.8:2.5):d.k==='h'?(d===sel?2:1):d===sel?3:d.k==='sr'?2:1.2;g.setLineDash(d.k==='h'?[5,4]:[]);
 segs(d).forEach(s=>{if(d.k==='kanal'){g.setLineDash(s.kesik?[5,4]:[]);g.lineWidth=(s.kesik?.7:1.2)*(d===sel?2:1)}line(s[0],s[1],s[2],s[3]);if(d.k==='fib'){g.textAlign='right';g.fillText((s[4]*100).toFixed(1)+'%  '+fmt(s[5]),PW()-4,s[1]-7);g.textAlign='left'}});g.setLineDash([]);
 if(d.k==='sr'){g.textAlign='right';g.fillText((d.q[0].p<=last?'Destek ':'Direnç ')+fmt(d.q[0].p),PW()-4,Y(d.q[0].p)-8);g.textAlign='left'}
 if(d===sel)d.q.forEach(q=>{const[x,y]=XY(q);g.beginPath();g.arc(x,d.k==='v'?PH()/2:y,6,0,7);g.fill()})});
@@ -164,6 +166,7 @@ const yazi=art+fmt(f)+' TL  '+art+fmt(f/om.a.p*100)+'%  ·  '+Math.abs(idx(om.b)
 const w=g.measureText(yazi).width+14,lx=Math.max(2,Math.min(PW()-w-2,(x1+x2-w)/2)),ly=Math.max(2,Math.min(PH()-26,f>=0?y2-30:y2+8));
 g.fillRect(lx,ly,w,22);g.fillStyle=C.bg;g.fillText(yazi,lx+7,ly+11);g.font='11px system-ui'}
 g.restore();
+draws.filter(d=>d.k==='h').forEach(d=>{const y=Y(d.q[0].p);if(y<0||y>main())return;g.fillStyle='#7a5c00';g.fillRect(PW(),y-9,R,18);g.fillStyle='#fff';g.font='bold 11px system-ui';g.fillText(fmt(d.q[0].p),PW()+4,y);g.font='11px system-ui'});
 for(let i=a;i<b;i++)if(i%every===0){g.fillStyle=C.mut;g.fillText(day(D[i].t),X(i)-28,H-10)}
 g.fillStyle=last>=D[D.length-1].o?C.up:C.down;g.fillRect(PW(),Y(last)-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(last),PW()+4,Y(last));
 const h=cur?D[Math.max(0,Math.min(D.length-1,Math.round(I(cur[0]))))]:D[D.length-1];
@@ -171,7 +174,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v17${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v18${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){olcum=null;tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -226,7 +229,8 @@ document.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tf=b.dataset.tf
 const del=()=>{if(sel){draws=draws.filter(d=>d!==sel);sel=null;save()}else msg='Silmek için İmleç ile bir çizgi seç.';draw()};
 $('del').onclick=del;
 let arm;$('clr').onclick=()=>{const b=$('clr'),kapat=()=>{arm=0;msg='';b.setAttribute('aria-pressed',false)};if(!arm){msg='Hepsini silmek için aynı düğmeye tekrar bas.';b.setAttribute('aria-pressed',true);arm=setTimeout(()=>{kapat();draw()},3000);draw();return}clearTimeout(arm);kapat();draws=[];sel=pend=null;save();draw()};
-onkeydown=e=>{if(e.key==='Delete'||e.key==='Backspace')del();if(e.key==='Escape')setTool('sel')};
+onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();geriAl();return}
+if(e.key==='Delete'||e.key==='Backspace')del();if(e.key==='Escape')setTool('sel')};
 setData(sample());setTool('sel');
 async function hisse(s){try{const r=await fetch('data/'+s+'.csv',{cache:'no-cache'});if(!r.ok)throw 0;const a=parse(await r.text());name=s;msg='';try{localStorage.setItem('son',s)}catch(e){}setData(a)}catch(e){msg=s+' için veri bulunamadı.';draw()}}
 $('sym').onchange=e=>{const s=e.target.value.trim().toUpperCase();if(s){hisse(s);e.target.blur()}};
