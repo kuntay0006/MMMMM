@@ -49,7 +49,7 @@ main{position:relative}
 <button id="ac" aria-pressed="true">Liste</button>
 <input id="sym" list="liste" placeholder="Hisse kodu" aria-label="Hisse kodu"><datalist id="liste"></datalist>
 <button data-tf="G" aria-pressed="true">Günlük</button><button data-tf="H" aria-pressed="false">Haftalık</button><button data-tf="A" aria-pressed="false">Aylık</button>
-<button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="m100" aria-pressed="true">MA 100</button><button id="m200" aria-pressed="true">MA 200</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button>
+<button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="m100" aria-pressed="true">MA 100</button><button id="m200" aria-pressed="true">MA 200</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button><button id="log" aria-pressed="false" title="Logaritmik ölçek">Log</button>
 </nav>
 <div id="info"></div>
 <main><aside><div id="tools"></div><hr>
@@ -95,7 +95,9 @@ n=v?v.n:90;ky=v?v.ky:1;off=v?v.off:0;end=D.length+(v?v.s:4);draw()}
 const PW=()=>W-R,PH=()=>H-AX,step=()=>PW()/n;
 const X=i=>(i-(end-n)+.5)*step(),I=x=>x/step()+end-n-.5;
 const main=()=>PH()*(on.vol?.8:1);
-const Y=p=>(hi-p)/(hi-lo)*main(),P=y=>hi-y/main()*(hi-lo);
+let logo=false;
+const T=p=>logo?Math.log(p):p,U=v=>logo?Math.exp(v):v;
+const Y=p=>(hi-T(p))/(hi-lo)*main(),P=y=>U(hi-y/main()*(hi-lo));
 // çizim noktaları tarih + ileri mum sayısı olarak saklanır
 const pt=(x,y)=>{const i=Math.round(I(x)),L=D.length-1;const t=i>L?new Date((gun(D[L].t)+(i-L)*PER[tf])*864e5).toISOString().slice(0,10):D[Math.max(0,i)].t;return{t,d:i<0?i:0,p:P(y)}};
 const idx=q=>{const L=D.length-1;if(q.t>D[L].t)return L+Math.round((gun(q.t)-gun(D[L].t))/PER[tf])+(q.d||0);let a=0,b=L;while(a<b){const m=a+b>>1;D[m].t<q.t?a=m+1:b=m}return a+(q.d||0)};
@@ -118,11 +120,11 @@ const t=(u[0]-ax)/(x-ax);if(!(t>.1&&t<1))continue; // iki nokta arasındaki muml
 const d=Math.abs(u[1]-(ay+(y-ay)*t));if(d<m){m=d;yy=ay+(u[1]-ay)/t;en=u}}}
 return{x,y:yy,uc:en}}
 const FIB=[0,.236,.382,.5,.618,.786,1];
-const taban=(a,b,i)=>{const i1=idx(a),i2=idx(b);return i1===i2?a.p:a.p+(b.p-a.p)*(i-i1)/(i2-i1)};
-const fark=q=>q[2].p-taban(q[0],q[1],idx(q[2]));
+const taban=(a,b,i)=>{const i1=idx(a),i2=idx(b);return i1===i2?T(a.p):T(a.p)+(T(b.p)-T(a.p))*(i-i1)/(i2-i1)};
+const fark=q=>T(q[2].p)-taban(q[0],q[1],idx(q[2]));
 function segs(d){const[a,b]=d.q.map(XY),w=PW();
 if(d.k==='trend'||(d.k==='kanal'&&d.q.length<3))return[[...a,...b]];
-if(d.k==='kanal'){const o=fark(d.q);return[0,.25,.5,.75,1].map(f=>{const u=[a[0],Y(d.q[0].p+o*f),b[0],Y(d.q[1].p+o*f)];u.kesik=f===.25||f===.75;return u})}
+if(d.k==='kanal'){const o=fark(d.q);return[0,.25,.5,.75,1].map(f=>{const u=[a[0],Y(U(T(d.q[0].p)+o*f)),b[0],Y(U(T(d.q[1].p)+o*f))];u.kesik=f===.25||f===.75;return u})}
 if(d.k==='v')return[[a[0],0,a[0],PH()]];
 if(d.k==='fib')return FIB.map(f=>{const p=d.q[1].p+(d.q[0].p-d.q[1].p)*f,y=Y(p);return[Math.min(a[0],b[0]),y,w,y,f,p]});
 return[[0,a[1],w,a[1]]]}
@@ -134,12 +136,12 @@ const day=t=>t.split('-').reverse().join('.');
 function draw(){
 const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);
 const a=Math.max(0,Math.floor(end-n)),b=Math.min(D.length,Math.ceil(end)),V=D.slice(a,b);
-lo=Math.min(...V.map(x=>x.l));hi=Math.max(...V.map(x=>x.h));const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
+lo=T(Math.min(...V.map(x=>x.l)));hi=T(Math.max(...V.map(x=>x.h)));const pad=(hi-lo)*.08||(logo?.05:1);lo-=pad;hi+=pad;
 const half=(hi-lo)/2*ky,mid=(hi+lo)/2+off*half*2;lo=mid-half;hi=mid+half;
 const C={};['ink','mut','line','up','down','a','b','bg'].forEach(k=>C[k]=css('--'+k));
 g.font='11px system-ui';g.lineWidth=1;g.textBaseline='middle';
-const raw=(hi-lo)/Math.max(2,main()/45),mag=10**Math.floor(Math.log10(raw)),tik=[1,2,2.5,5,10].find(m=>m*mag>=raw)*mag;
-for(let p=Math.ceil(lo/tik)*tik;p<hi;p+=tik){const y=Y(p);g.strokeStyle=C.line;line(0,y,PW(),y);g.fillStyle=C.mut;g.fillText(fmt(p),PW()+4,y)}
+const yuvarla=v=>{const mag=10**Math.floor(Math.log10(v));return[1,2,2.5,5,10].find(m=>m*mag>=v*.999)*mag};
+for(let p=P(main()),k=0;k<60;k++){const ad=yuvarla(P(Y(p)-45)-p);p=Math.ceil((p+ad*.01)/ad)*ad;const y=Y(p);if(!(y>0))break;g.strokeStyle=C.line;line(0,y,PW(),y);g.fillStyle=C.mut;g.fillText(fmt(p),PW()+4,y)}
 const every=Math.ceil(80/step());
 g.save();g.beginPath();g.rect(0,0,PW(),PH());g.clip();
 const mv=Math.max(...V.map(x=>x.v))||1,w=Math.max(1,step()*.65);
@@ -162,7 +164,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v13${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v14${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -192,10 +194,10 @@ if(pinch&&ptr.size===2){const[p,q]=[...ptr.values()],d=Math.hypot(p[0]-q[0],p[1]
 cur=[x,y];
 if(drag){if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moved=1;
 if(drag.axis){ky=scale(drag.ky*Math.exp((y-drag.y)/150));cur=null}
-else if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=P(y)-P(drag.y);
+else if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=T(P(y))-T(P(drag.y));
 drag.uc=null;const gen=sel.k==='kanal'&&drag.h>=0&&drag.h<2?fark(sel.q):null;sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];
-if(drag.h>=0&&sel.k!=='v'){const s=sel.k!=='kanal'?miknatis(x,y,sel.k,sel.q.length>1&&XY(sel.q[1-j])):j<2?miknatis(x,y,'trend',XY(sel.q[1-j])):miknatis(x,y,'kanal3',[XY(sel.q[0]),XY(sel.q[1])]);drag.uc=s.uc;return pt(s.x,s.y)}const q=pt(X(o.i+di),0);q.p=o.p+dp;return q});
-if(gen!==null)sel.q[2]={...sel.q[2],p:taban(sel.q[0],sel.q[1],idx(sel.q[2]))+gen}}
+if(drag.h>=0&&sel.k!=='v'){const s=sel.k!=='kanal'?miknatis(x,y,sel.k,sel.q.length>1&&XY(sel.q[1-j])):j<2?miknatis(x,y,'trend',XY(sel.q[1-j])):miknatis(x,y,'kanal3',[XY(sel.q[0]),XY(sel.q[1])]);drag.uc=s.uc;return pt(s.x,s.y)}const q=pt(X(o.i+di),0);q.p=U(T(o.p)+dp);return q});
+if(gen!==null)sel.q[2]={...sel.q[2],p:U(taban(sel.q[0],sel.q[1],idx(sel.q[2]))+gen)}}
 else{end=drag.end-(x-drag.x)/step();clamp();if(ky!==1||drag.off)off=drag.off+(y-drag.y)/main()}}}
 draw()};
 cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);if(pinch){if(!ptr.size)pinch=null;drag=null;return}
@@ -249,6 +251,8 @@ Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('d
 mikAcik=oku('miknatis')!=='0';$('mik').setAttribute('aria-pressed',mikAcik);
 $('mik').onclick=()=>{mikAcik=!mikAcik;yaz('miknatis',mikAcik?'1':'0');$('mik').setAttribute('aria-pressed',mikAcik);draw()};
 fetch('data/zaman.json',{cache:'no-cache'}).then(r=>r.ok?r.json():'').then(z=>{zaman=z;draw()}).catch(()=>{});
+logo=oku('log')==='1';$('log').setAttribute('aria-pressed',logo);
+$('log').onclick=()=>{logo=!logo;yaz('log',logo?'1':'0');$('log').setAttribute('aria-pressed',logo);ky=1;off=0;draw()};
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
