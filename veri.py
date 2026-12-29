@@ -50,13 +50,13 @@ def gecmis(semboller):
 def gunun_mumu(semboller):
     istek = urllib.request.Request(
         "https://scanner.tradingview.com/turkey/scan",
-        data=json.dumps({"columns": ["name", "open", "high", "low", "close", "volume", "time"],
+        data=json.dumps({"columns": ["name", "open", "high", "low", "close", "volume", "time", "change"],
                          "range": [0, 2000]}).encode(),
         headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
     veri = json.load(urllib.request.urlopen(istek, timeout=30))["data"]
-    istenen, adet = set(semboller), 0
+    istenen, adet, degisim = set(semboller), 0, {}
     for satir in veri:
-        s, *deger, zaman = satir["d"]
+        s, *deger, zaman, yuzde = satir["d"]
         if s not in istenen or zaman is None or any(x is None for x in deger):
             continue
         d = oku(s)
@@ -67,8 +67,10 @@ def gunun_mumu(semboller):
             continue
         d.loc[gun] = deger
         yaz(s, d)
+        if yuzde is not None:
+            degisim[s] = round(yuzde, 2)
         adet += 1
-    return adet
+    return adet, degisim
 
 simdi = datetime.now(TR)
 bugun = simdi.strftime("%Y-%m-%d")
@@ -82,7 +84,7 @@ if not tam or (simdi.hour >= 19 and tam != bugun):
         sys.exit("Çok az geçmiş veri geldi, site güncellenmedi.")
     damga.write_text(bugun)
 
-n = gunun_mumu(semboller)
+n, degisim = gunun_mumu(semboller)
 print(f"Günün mumu: {n} hisse")
 if n < 300:
     sys.exit("TradingView'den çok az veri geldi, site güncellenmedi.")
@@ -101,5 +103,6 @@ for s in semboller:
         ust[s] = k.index[alt[-1] + 1 if alt else 0]
 (out / "semboller.json").write_text(json.dumps(tamam))
 (out / "son.json").write_text(json.dumps(son))
+(out / "degisim.json").write_text(json.dumps(degisim))
 (out / "ust.json").write_text(json.dumps(ust))
 (out / "zaman.json").write_text(json.dumps(datetime.now(TR).strftime("%d.%m %H:%M")))

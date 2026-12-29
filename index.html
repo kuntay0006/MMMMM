@@ -23,14 +23,15 @@ aside hr{width:28px;border:0;border-top:1px solid var(--line)}
 #alan{flex:1;min-width:0;position:relative}
 #alan canvas{position:absolute;inset:0;width:100%;height:100%}
 main{position:relative}
-#izle{width:clamp(320px,20%,440px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+#izle{width:clamp(370px,20%,480px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
 #izle[hidden]{display:none}
-.bas,.sat{display:grid;grid-template-columns:26px 1.15fr 1.1fr 1fr 1fr 30px;gap:4px}
+.bas,.sat{display:grid;grid-template-columns:26px 1.15fr 1fr 1.1fr 1fr 1fr 30px;gap:4px}
 .bas{position:sticky;top:0;background:#000;padding:8px 0 6px;color:#999;text-align:center;z-index:1}
 .sat{margin-bottom:5px;content-visibility:auto;contain-intrinsic-size:auto 32px}
 .sat>*{min-width:0;height:32px;padding:0 2px;border-radius:6px;border:1px solid #2c2c31;background:linear-gradient(#2a2a30,#151518);box-shadow:inset 0 1px 0 #ffffff22,0 2px 3px #000,0 1px 0 #ffffff12;color:#eee;font:inherit;text-align:center;line-height:30px}
 .sat input{display:block;width:100%;background:#0c0c0e;box-shadow:inset 0 2px 4px #000,0 1px 0 #ffffff1c}
 .sat .ad{font-weight:600}
+.sat .art{color:#8fd1ab;background:#12241b}.sat .eksi{color:#e79a9e;background:#291618}
 .sat .daire{display:flex;align-items:center;justify-content:center}
 .daire::before{content:"";width:11px;height:11px;border-radius:50%;border:1.5px solid #999}
 .sat .daire[aria-pressed=true]{background:linear-gradient(#2a2a30,#151518);border-color:#2c2c31}
@@ -53,10 +54,11 @@ main{position:relative}
 <div id="info"></div>
 <main><aside><div id="tools"></div><hr>
 <button id="mik" title="Mıknatıs" aria-label="Mıknatıs" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/></svg></button>
+<button id="kilit" title="Çizimleri kilitle" aria-label="Çizimleri kilitle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
 <button id="del" title="Seçileni sil" aria-label="Seçileni sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
 <button id="clr" title="Tümünü sil" aria-label="Tümünü sil"><svg viewBox="0 0 24 24"><path d="M3 7h11M7 7V4h3v3M4.5 7l1 13h6l1-13M15 11l6 6M21 11l-6 6"/></svg></button>
 </aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div>
-<section id="izle" aria-label="Takip listesi"><div class="bas"><span title="21 günlük ortalamanın üzerinde">21</span><input id="ara" placeholder="Hisse ara" aria-label="Hisse ara" autocomplete="off"><span>Fiyat</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
+<section id="izle" aria-label="Takip listesi"><div class="bas"><span title="21 günlük ortalamanın üzerinde">21</span><input id="ara" placeholder="Hisse ara" aria-label="Hisse ara" autocomplete="off"><span>%</span><span>Fiyat</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],kanal:['Paralel kanal','Taban için iki nokta, sonra genişlik için üçüncü noktaya dokun.'],olcu:['Cetvel','Ölçmek için başlangıca ve bitişe dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
@@ -94,7 +96,7 @@ n=v?v.n:90;ky=v?v.ky:1;off=v?v.off:0;end=D.length+(v?v.s:4);draw()}
 const PW=()=>W-R,PH=()=>H-AX,step=()=>PW()/n;
 const X=i=>(i-(end-n)+.5)*step(),I=x=>x/step()+end-n-.5;
 const main=()=>PH()*(on.vol?.8:1);
-let logo=false,olcum=null;
+let logo=false,olcum=null,kilit=false;
 const T=p=>logo?Math.log(p):p,U=v=>logo?Math.exp(v):v;
 const Y=p=>(hi-T(p))/(hi-lo)*main(),P=y=>U(hi-y/main()*(hi-lo));
 // çizim noktaları tarih + ileri mum sayısı olarak saklanır
@@ -151,7 +153,7 @@ if(on.vol){let s=0;g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();D.forEach((
 const last=D[D.length-1].c;
 const mk=cur&&tool!=='sel'?mikCiz(cur[0],cur[1]):null;
 draws.concat(pend&&mk&&pend.k!=='olcu'?[{k:pend.k,q:pend.q2?[pend.q,pend.q2,pt(mk.x,mk.y)]:[pend.q,pt(mk.x,mk.y)]}]:[]).forEach(d=>{
-const col=d.k==='sr'?(d.q[0].p<=last?C.up:C.down):C.ink;g.strokeStyle=g.fillStyle=col;g.lineWidth=d===sel?3:d.k==='sr'?2:1.2;
+const col=d.k==='sr'?(d.q[0].p<=last?C.up:C.down):C.ink;g.strokeStyle=g.fillStyle=d.k==='h'||d.k==='trend'?'#f5d033':col;g.lineWidth=d.k==='trend'?(d===sel?3.8:2.5):d.k==='h'?(d===sel?2:1):d===sel?3:d.k==='sr'?2:1.2;g.setLineDash(d.k==='h'?[5,4]:[]);
 segs(d).forEach(s=>{if(d.k==='kanal'){g.setLineDash(s.kesik?[5,4]:[]);g.lineWidth=(s.kesik?.7:1.2)*(d===sel?2:1)}line(s[0],s[1],s[2],s[3]);if(d.k==='fib'){g.textAlign='right';g.fillText((s[4]*100).toFixed(1)+'%  '+fmt(s[5]),PW()-4,s[1]-7);g.textAlign='left'}});g.setLineDash([]);
 if(d.k==='sr'){g.textAlign='right';g.fillText((d.q[0].p<=last?'Destek ':'Direnç ')+fmt(d.q[0].p),PW()-4,Y(d.q[0].p)-8);g.textAlign='left'}
 if(d===sel)d.q.forEach(q=>{const[x,y]=XY(q);g.beginPath();g.arc(x,d.k==='v'?PH()/2:y,6,0,7);g.fill()})});
@@ -169,7 +171,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v16${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v17${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){olcum=null;tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -201,7 +203,7 @@ if(pinch&&ptr.size===2){const[p,q]=[...ptr.values()],d=Math.hypot(p[0]-q[0],p[1]
 cur=[x,y];
 if(drag){if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moved=1;
 if(drag.axis){ky=scale(drag.ky*Math.exp((y-drag.y)/150));cur=null}
-else if(tool==='sel'&&drag.moved){if(sel){const di=Math.round((x-drag.x)/step()),dp=T(P(y))-T(P(drag.y));
+else if(tool==='sel'&&drag.moved){if(sel&&!kilit){const di=Math.round((x-drag.x)/step()),dp=T(P(y))-T(P(drag.y));
 drag.uc=null;const gen=sel.k==='kanal'&&drag.h>=0&&drag.h<2?fark(sel.q):null;sel.q=drag.q.map((o,j)=>{if(drag.h>=0&&drag.h!==j)return sel.q[j];
 if(drag.h>=0&&sel.k!=='v'){const s=sel.k!=='kanal'?miknatis(x,y,sel.k,sel.q.length>1&&XY(sel.q[1-j])):j<2?miknatis(x,y,'trend',XY(sel.q[1-j])):miknatis(x,y,'kanal3',[XY(sel.q[0]),XY(sel.q[1])]);drag.uc=s.uc;return pt(s.x,s.y)}const q=pt(X(o.i+di),0);q.p=U(T(o.p)+dp);return q});
 if(gen!==null)sel.q[2]={...sel.q[2],p:U(taban(sel.q[0],sel.q[1],idx(sel.q[2]))+gen)}}
@@ -241,10 +243,10 @@ const grup=k=>yild.includes(k)?0:durum(k)?1:dolu(k)?2:3;
 kodlar.sort((a,b)=>grup(a)-grup(b)||(grup(a)?a.localeCompare(b,'tr'):yild.indexOf(a)-yild.indexOf(b)));
 for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);e.firstChild.setAttribute('aria-pressed',dolu(k));e.lastChild.textContent=yild.includes(k)?'★':'☆';e.lastChild.setAttribute('aria-pressed',yild.includes(k));$('satirlar').append(e)}
 if(odak&&odak!==document.activeElement&&$('izle').contains(odak))odak.focus({preventScroll:true})}
-function kur(liste,son,u){kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
+function kur(liste,son,u,dg){kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
 const ad=document.createElement('button');ad.className='ad';ad.textContent=k;ad.onclick=()=>{$('sym').value=k;hisse(k);if(innerWidth<=800)goster(false)};
 const f=document.createElement('span');f.textContent=k in son?fmt(son[k]):'—';const o=document.createElement('button');o.className='daire';o.setAttribute('aria-label',k+' 21 günlük ortalama işareti');
-o.onclick=()=>{if(!dolu(k))return;kapali[k]=ust[k];yaz('daire',JSON.stringify(kapali));sirala()};e.append(o,ad,f);
+o.onclick=()=>{if(!dolu(k))return;kapali[k]=ust[k];yaz('daire',JSON.stringify(kapali));sirala()};const p=document.createElement('span'),v=dg[k];p.textContent=v===undefined?'—':(v>0?'+':'')+fmt(v)+'%';if(v)p.className=v>0?'art':'eksi';e.append(o,ad,p,f);
 [0,1].forEach(j=>{const i=document.createElement('input');i.inputMode='decimal';i.setAttribute('aria-label',k+(j?' üst değer':' alt değer'));i.value=(deger[k]||[])[j]||'';
 i.onchange=()=>{(deger[k]=deger[k]||['',''])[j]=i.value;yaz('alarm',JSON.stringify(deger));setTimeout(sirala)};
 i.onkeydown=ev=>{if(ev.key==='Enter')i.blur()};e.append(i)});
@@ -258,7 +260,7 @@ $('ara').onkeydown=e=>{if(e.key!=='Enter')return;const k=kodlar.find(k=>satir[k]
 const goster=v=>{$('izle').hidden=!v;$('ac').setAttribute('aria-pressed',v)};
 $('ac').onclick=()=>goster($('izle').hidden);if(innerWidth<=800)goster(false);
 const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({}))]).then(([a,son,u])=>kur(a,son,u)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
+Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({})),al('data/degisim.json').catch(()=>({}))]).then(([a,son,u,dg])=>kur(a,son,u,dg)).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
 mikAcik=oku('miknatis')!=='0';$('mik').setAttribute('aria-pressed',mikAcik);
 $('mik').onclick=()=>{mikAcik=!mikAcik;yaz('miknatis',mikAcik?'1':'0');$('mik').setAttribute('aria-pressed',mikAcik);draw()};
 fetch('data/zaman.json',{cache:'no-cache'}).then(r=>r.ok?r.json():'').then(z=>{zaman=z;draw()}).catch(()=>{});
@@ -297,6 +299,8 @@ $('esit').onclick=()=>{if(!oku('anahtar')){const a=prompt('GitHub erişim anahta
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)esitle()});
 setInterval(()=>{if(!document.hidden)esitle()},60000);
 setTimeout(esitle,1500);
+kilit=oku('kilit')==='1';$('kilit').setAttribute('aria-pressed',kilit);
+$('kilit').onclick=()=>{kilit=!kilit;yaz('kilit',kilit?'1':'0');$('kilit').setAttribute('aria-pressed',kilit);msg=kilit?'Çizimler kilitli: taşınmaz.':'';draw()};
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
