@@ -90,7 +90,7 @@ print(f"Günün mumu: {n} hisse")
 if n < 300:
     sys.exit("TradingView'den çok az veri geldi, site güncellenmedi.")
 
-def dusen_trend(d):
+def dusen_trend(d, gun_acik=False):
     """Zirveden (en az 100 işlem günü önce) iğne uçlarından geçen düşen trend; log ölçekte."""
     d = d[(d["High"] > 0) & (d["Close"] > 0)]
     N = len(d)
@@ -123,29 +123,40 @@ def dusen_trend(d):
             puan = (temas, -(eski_kapanis + tasan), pencere)
             if en is None or puan > en[0]:
                 durum = "yesil" if fark > 0.005 else "turuncu" if fark > -0.03 else "sari"
-                en = (puan, {"t1": d.index[a], "p1": float(d["High"].iloc[a]), "t2": d.index[j],
+                en = (puan, a, egim, {"t1": d.index[a], "p1": float(d["High"].iloc[a]), "t2": d.index[j],
                              "p2": float(d["High"].iloc[j]), "d": durum, "n": temas})
-    return en[1] if en else None
+    if not en:
+        return None
+    _, a, egim, sonuc = en
+    ustte = C[a:] > H[a] + egim * np.arange(N - a) + 0.005  # çizginin üzerinde kapananlar
+    V = d["Volume"].to_numpy(float)
+    hacim = False
+    if ustte[-1]:
+        i = len(ustte) - 1
+        while i > 0 and ustte[i - 1]:
+            i -= 1
+        k = a + i  # kırılım günü
+        hacim = bool(V[k] >= 1.5 * V[k - 20:k].mean() > 0)
+    biten = ustte[:-1] if gun_acik else ustte  # seans sürerken bugün "kapanış" sayılmaz
+    kap = d["Close"]
+    sonuc["h"] = hacim
+    sonuc["k"] = bool(biten[-2:].all())
+    sonuc["o"] = bool(kap.iloc[-1] > kap.tail(21).mean() and kap.iloc[-1] > kap.tail(50).mean())
+    return sonuc
 
-tamam, son, ust, trend = [], {}, {}, {}
+tamam, son, trend = [], {}, {}
 for s in semboller:
     d = oku(s)
     if len(d) < 2:
         continue
     tamam.append(s)
     son[s] = round(float(d["Close"].iloc[-1]), 4)
-    tr = dusen_trend(d)
+    tr = dusen_trend(d, d.index[-1] == bugun and (simdi.hour, simdi.minute) < (18, 30))
     if tr:
         trend[s] = tr
-    k = d["Close"].tail(400)
-    uzerinde = (k > k.rolling(21).mean()).tolist()
-    if uzerinde[-1]:  # kesintisiz üzerinde kalmaya başladığı ilk gün
-        alt = [j for j, x in enumerate(uzerinde) if not x]
-        ust[s] = k.index[alt[-1] + 1 if alt else 0]
 (out / "semboller.json").write_text(json.dumps(tamam))
 (out / "son.json").write_text(json.dumps(son))
 (out / "degisim.json").write_text(json.dumps(degisim))
 (out / "trend.json").write_text(json.dumps(trend))
 print(f"Düşen trend: {len(trend)} hisse")
-(out / "ust.json").write_text(json.dumps(ust))
 (out / "zaman.json").write_text(json.dumps(datetime.now(TR).strftime("%d.%m %H:%M")))
