@@ -2,6 +2,7 @@
 import json, pathlib, shutil, sys, urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import numpy as np
 import pandas as pd
 import borsapy as bp
 import yfinance as yf
@@ -89,17 +90,53 @@ print(f"Günün mumu: {n} hisse")
 if n < 300:
     sys.exit("TradingView'den çok az veri geldi, site güncellenmedi.")
 
-tamam, son, ust, kap = [], {}, {}, {}
+def dusen_trend(d):
+    """Zirveden (en az 100 işlem günü önce) iğne uçlarından geçen düşen trend; log ölçekte."""
+    d = d[(d["High"] > 0) & (d["Close"] > 0)]
+    N = len(d)
+    if N < 130:
+        return None
+    H, C = np.log(d["High"].to_numpy(float)), np.log(d["Close"].to_numpy(float))
+    en = None
+    for pencere in (150, 250, 400, 600):
+        bas = max(0, N - pencere)
+        a = bas + int(H[bas:].argmax())
+        if N - 1 - a < 100:
+            continue
+        tepeler = [j for j in range(a + 6, N - 2) if H[j] >= H[j - 5:j + 6].max()]
+        for j in tepeler:
+            egim = (H[j] - H[a]) / (j - a)
+            if egim >= 0:
+                continue
+            cizgi = H[a] + egim * np.arange(N - a)
+            eski_kapanis = int((C[a:-10] > cizgi[:-10] + 0.01).sum())
+            tasan = int((H[a:-10] > cizgi[:-10] + 0.03).sum())
+            if eski_kapanis > 2 or tasan > 0.03 * (N - a):
+                continue
+            temas, son_temas = 1, a
+            for p in tepeler:
+                if p - son_temas >= 5 and abs(H[p] - cizgi[p - a]) <= 0.02:
+                    temas, son_temas = temas + 1, p
+            fark = C[-1] - cizgi[-1]  # bugünkü kapanışın çizgiye uzaklığı
+            if temas < 3 or H[a] - cizgi[-1] < 0.15 or fark < -0.25:
+                continue
+            puan = (temas, -(eski_kapanis + tasan), pencere)
+            if en is None or puan > en[0]:
+                durum = "yesil" if fark > 0.005 else "turuncu" if fark > -0.03 else "sari"
+                en = (puan, {"t1": d.index[a], "p1": float(d["High"].iloc[a]), "t2": d.index[j],
+                             "p2": float(d["High"].iloc[j]), "d": durum, "n": temas})
+    return en[1] if en else None
+
+tamam, son, ust, trend = [], {}, {}, {}
 for s in semboller:
     d = oku(s)
     if len(d) < 2:
         continue
     tamam.append(s)
     son[s] = round(float(d["Close"].iloc[-1]), 4)
-    kirdi = (d["Close"].tail(100) > d["High"].tail(100).rolling(20).max().shift(1)).tolist()
-    if kirdi[-1]:  # 20 günlük zirve kırılımının başladığı gün
-        alt = [j for j, x in enumerate(kirdi) if not x]
-        kap[s] = d.index[-len(kirdi) + (alt[-1] + 1 if alt else 0)]
+    tr = dusen_trend(d)
+    if tr:
+        trend[s] = tr
     k = d["Close"].tail(400)
     uzerinde = (k > k.rolling(21).mean()).tolist()
     if uzerinde[-1]:  # kesintisiz üzerinde kalmaya başladığı ilk gün
@@ -108,6 +145,7 @@ for s in semboller:
 (out / "semboller.json").write_text(json.dumps(tamam))
 (out / "son.json").write_text(json.dumps(son))
 (out / "degisim.json").write_text(json.dumps(degisim))
-(out / "kap.json").write_text(json.dumps(kap))
+(out / "trend.json").write_text(json.dumps(trend))
+print(f"Düşen trend: {len(trend)} hisse")
 (out / "ust.json").write_text(json.dumps(ust))
 (out / "zaman.json").write_text(json.dumps(datetime.now(TR).strftime("%d.%m %H:%M")))
