@@ -90,7 +90,7 @@ print(f"Günün mumu: {n} hisse")
 if n < 300:
     sys.exit("TradingView'den çok az veri geldi, site güncellenmedi.")
 
-def dusen_trend(d, gun_acik=False):
+def dusen_trend(d):
     """Zirveden (en az 100 işlem günü önce) iğne uçlarından geçen düşen trend; log ölçekte."""
     d = d[(d["High"] > 0) & (d["Close"] > 0)]
     N = len(d)
@@ -125,24 +125,93 @@ def dusen_trend(d, gun_acik=False):
                 durum = "yesil" if fark > 0.005 else "turuncu" if fark > -0.03 else "sari"
                 en = (puan, a, egim, {"t1": d.index[a], "p1": float(d["High"].iloc[a]), "t2": d.index[j],
                              "p2": float(d["High"].iloc[j]), "d": durum, "n": temas})
-    if not en:
+    return en[3] if en else None
+
+def yatay_kanal(d):
+    """En az 100 işlem günlük yatay bant: direnç en az 3, destek en az 2 temas, genişlik en çok %35."""
+    d = d[(d["Low"] > 0) & (d["Close"] > 0)]
+    N = len(d)
+    H, L, C = (d[x].to_numpy(float) for x in ("High", "Low", "Close"))
+
+    def temas(maske):  # birbirinden en az 10 gün ayrı dokunuşlar
+        adet, son_i = 0, -99
+        for i in np.flatnonzero(maske):
+            if i - son_i >= 10:
+                adet, son_i = adet + 1, i
+        return adet
+
+    for W in (300, 250, 200, 150, 100):  # en uzun bant önce
+        a, b = N - 10 - W, N - 10
+        if a < 0:
+            continue
+        h, l, c = H[a:b], L[a:b], C[a:b]
+        R, S = np.quantile(h, 0.97), np.quantile(l, 0.03)
+        if R / S > 1.35 or ((c > R * 1.01) | (c < S * 0.99)).mean() > 0.03:
+            continue
+        egim = np.polyfit(np.arange(W), np.log(c), 1)[0]
+        if abs(egim * W) > 0.6 * np.log(R / S):
+            continue
+        ust, alt = temas((h >= R * 0.97) & (h <= R * 1.02)), temas((l >= S * 0.98) & (l <= S * 1.03))
+        if ust < 3 or alt < 2:
+            continue
+        son_c = C[-1]
+        if son_c > R * 1.005:
+            i = N - 1
+            while i > 0 and C[i - 1] > R * 1.005:
+                i -= 1
+            if i < b:  # eski kırılım
+                continue
+            durum, kimlik = "yesil", "yesil:" + d.index[i]
+        elif son_c >= S * 0.98:
+            durum = "turuncu" if son_c >= R * 0.97 else "sari"
+            kimlik = f"{durum}:{R:.1f}"
+        else:
+            continue
+        return {"t1": d.index[a], "r": float(R), "s": float(S), "d": durum, "n": ust, "id": kimlik}
+    return None
+
+def tarama(d, gun_acik=False):
+    """Beş ışık. Her değer, durumun kimliğidir; ışık kapatılınca yeni kimlik gelene kadar sönük kalır."""
+    d = d[(d["High"] > 0) & (d["Low"] > 0) & (d["Close"] > 0)]
+    t, y = dusen_trend(d), yatay_kanal(d)
+    if not t and not y:
         return None
-    _, a, egim, sonuc = en
-    ustte = C[a:] > H[a] + egim * np.arange(N - a) + 0.005  # çizginin üzerinde kapananlar
-    V = d["Volume"].to_numpy(float)
-    hacim = False
-    if ustte[-1]:
-        i = len(ustte) - 1
-        while i > 0 and ustte[i - 1]:
+    N, C = len(d), d["Close"].to_numpy(float)
+    V, tarih = d["Volume"].to_numpy(float), d.index
+    seviyeler = []  # her kırılım türü için seviye dizisi
+    if t:
+        a, b = tarih.get_loc(t["t1"]), tarih.get_loc(t["t2"])
+        egim = np.log(t["p2"] / t["p1"]) / (b - a)
+        seviyeler.append(t["p1"] * np.exp(egim * (np.arange(N) - a)))
+        t["id"] = t["d"] + ":" + t["t1"]
+    if y:
+        seviyeler.append(np.full(N, y["r"]))
+
+    def seri_basi(maske):  # sonda kesintisiz doğru olan dizinin ilk günü
+        if not len(maske) or not maske[-1]:
+            return None
+        i = len(maske) - 1
+        while i > 0 and maske[i - 1]:
             i -= 1
-        k = a + i  # kırılım günü
-        hacim = bool(V[k] >= 1.5 * V[k - 20:k].mean() > 0)
-    biten = ustte[:-1] if gun_acik else ustte  # seans sürerken bugün "kapanış" sayılmaz
-    kap = d["Close"]
-    sonuc["h"] = hacim
-    sonuc["k"] = bool(biten[-2:].all())
-    sonuc["o"] = bool(kap.iloc[-1] > kap.tail(21).mean() and kap.iloc[-1] > kap.tail(50).mean())
-    return sonuc
+        return i
+
+    h = k = ""
+    for tur, seviye in zip([x for x in (t, y) if x], seviyeler):
+        ustte = C > seviye * 1.005
+        i = seri_basi(ustte)
+        if i is None or i < N - 10:
+            continue
+        if tur is t:
+            t["id"] = "yesil:" + tarih[i]
+        if V[i] >= 1.5 * V[i - 20:i].mean() > 0:
+            h = tarih[i]
+        biten = ustte[:-1] if gun_acik else ustte  # seans sürerken bugün "kapanış" sayılmaz
+        if biten[-2:].all():
+            k = tarih[i]
+    s = d["Close"]
+    i = seri_basi(((s > s.rolling(21).mean()) & (s > s.rolling(50).mean())).to_numpy())
+    o = tarih[i] if i is not None else ""
+    return {"t": t, "y": y, "h": h, "k": k, "o": o}
 
 tamam, son, trend = [], {}, {}
 for s in semboller:
@@ -151,12 +220,12 @@ for s in semboller:
         continue
     tamam.append(s)
     son[s] = round(float(d["Close"].iloc[-1]), 4)
-    tr = dusen_trend(d, d.index[-1] == bugun and (simdi.hour, simdi.minute) < (18, 30))
+    tr = tarama(d, d.index[-1] == bugun and (simdi.hour, simdi.minute) < (18, 30))
     if tr:
         trend[s] = tr
 (out / "semboller.json").write_text(json.dumps(tamam))
 (out / "son.json").write_text(json.dumps(son))
 (out / "degisim.json").write_text(json.dumps(degisim))
 (out / "trend.json").write_text(json.dumps(trend))
-print(f"Düşen trend: {len(trend)} hisse")
+print(f"Trend/kanal bulunan: {len(trend)} hisse")
 (out / "zaman.json").write_text(json.dumps(datetime.now(TR).strftime("%d.%m %H:%M")))
