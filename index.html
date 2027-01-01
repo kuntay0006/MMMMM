@@ -94,7 +94,7 @@ if(k!==k0){out.push({...x});k0=k}else{b.h=Math.max(b.h,x.h);b.l=Math.min(b.l,x.l
 const setData=a=>{RAW=a;D=agg(a);load()};
 const mem={};
 const oku=k=>{if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch(e){return null}};
-const yaz=(k,v)=>{if(/^(bg:|yildiz$|alarm$|daire$|kapat$)/.test(k)&&oku(k)!==v&&oku('anahtar'))planla();mem[k]=v;try{localStorage.setItem(k,v)}catch(e){msg='Tarayıcı kayda izin vermiyor; çizimler sayfa kapanınca kaybolur.'}};
+const yaz=(k,v)=>{if(/^(bg:|yildiz$|alarm$|daire$|kapat$|sil$)/.test(k)&&oku(k)!==v&&oku('anahtar'))planla();mem[k]=v;try{localStorage.setItem(k,v)}catch(e){msg='Tarayıcı kayda izin vermiyor; çizimler sayfa kapanınca kaybolur.'}};
 const gecmisi={};
 const save=()=>{const eski=oku(key())||'[]',yeni=JSON.stringify(draws);if(eski!==yeni)(gecmisi[key()]=gecmisi[key()]||[]).push(eski);yaz(key(),yeni)};
 function geriAl(){if(pend){pend=null;draw();return}const e=(gecmisi[key()]||[]).pop();if(e===undefined){msg='Geri alınacak çizim hareketi yok.'}else{draws=JSON.parse(e);sel=null;olcum=null;yaz(key(),e)}draw()}
@@ -104,7 +104,7 @@ n=v?v.n:90;ky=v?v.ky:1;off=v?v.off:0;end=D.length+(v?v.s:4);draw()}
 const PW=()=>W-R,PH=()=>H-AX,step=()=>PW()/n;
 const X=i=>(i-(end-n)+.5)*step(),I=x=>x/step()+end-n-.5;
 const main=()=>PH()*(on.vol?.8:1);
-let trend={},oto=true,logo=false,olcum=null,kilit=false;
+let ham={},trend={},oto=true,logo=false,olcum=null,kilit=false;
 const T=p=>logo?Math.log(p):p,U=v=>logo?Math.exp(v):v;
 const Y=p=>(hi-T(p))/(hi-lo)*main(),P=y=>U(hi-y/main()*(hi-lo));
 // çizim noktaları tarih + ileri mum sayısı olarak saklanır
@@ -192,7 +192,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v22${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v23${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){olcum=null;tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -268,11 +268,19 @@ for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);isikCiz(k,e)
 if(odak&&odak!==document.activeElement&&$('izle').contains(odak))odak.focus({preventScroll:true})}
 const ISIK=[['t','Düşen trend'],['y','Yatay kanal'],['h','Hacim onayı'],['k','2 gün kapanış teyidi'],['o','MA 21 ve MA 50 üzerinde']];
 let kapat=kayit('kapat',{});
-const kimlik=(k,a)=>{const v=trend[k];return!v?'':a==='t'||a==='y'?(v[a]?v[a].id:''):v[a]||''};
-const yanik=(k,a)=>{const i=kimlik(k,a);return!!i&&kapat[k+'.'+a]!==i};
+const kimlik=(k,a)=>{const v=trend[k];return!v?'':a==='t'||a==='y'?(v[a]?'var':''):v[a]||''};
+const yanik=(k,a)=>{const i=kimlik(k,a);return!!i&&(a==='t'||a==='y'||kapat[k+'.'+a]!==i)};
+// silinen çizgiler: aynı (veya çok benzer) çizgi bir daha gösterilmez, sıradaki aday gelir
+let sil=kayit('sil',{});
+const benzer=(a,x,z)=>a==='y'?Math.abs(x.r/z.r-1)<=.03:(x.t1===z.t1||x.t2===z.t2)&&Math.abs(x.e-z.e)<=.15*Math.abs(z.e);
+function sec(k){const v=ham[k];if(!v)return;const al=(a,l)=>(l||[]).find(x=>!(sil[k]||[]).some(z=>z.a===a&&benzer(a,x,z)))||null;
+const t=al('t',v.ts),y=al('y',v.ys);if(!t&&!y){delete trend[k];return}trend[k]={t,y,h:t&&t.h||y&&y.h||'',k:t&&t.k||y&&y.k||'',o:v.o}}
+const secHepsi=()=>Object.keys(ham).forEach(sec);
+const silinmis=(k,a)=>(sil[k]||[]).some(z=>z.a===a);
+function geriGetir(k,a){sil[k]=(sil[k]||[]).filter(z=>z.a!==a);yaz('sil',JSON.stringify(sil));sec(k);sirala();draw()}
 function isikCiz(k,e){e.querySelectorAll('.isik').forEach(b=>{const a=b.dataset.a,i=kimlik(k,a),ac=yanik(k,a),v=trend[k];
-b.className='isik '+(!i?'':!ac?'kapali':a==='t'||a==='y'?v[a].d:'yesil');b.title=b.getAttribute('aria-label')+(!i?': yok':ac?': kapatmak için tıkla':': kapalı, açmak için tıkla')})}
-function kur(liste,son,u,dg){kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
+b.className='isik '+(!i?((a==='t'||a==='y')&&silinmis(k,a)?'kapali':''):!ac?'kapali':a==='t'||a==='y'?v[a].d:'yesil');b.title=b.getAttribute('aria-label')+(!i?': yok':ac?': kapatmak için tıkla':': kapalı, açmak için tıkla')})}
+function kur(liste,son,u,dg){secHepsi();kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
 const ad=document.createElement('button');ad.className='ad';ad.textContent=k;ad.onclick=()=>{$('sym').value=k;hisse(k);if(innerWidth<=800)goster(false)};
 const f=document.createElement('span');f.textContent=k in son?fmt(son[k]):'—';const p=document.createElement('span'),v=dg[k];p.textContent=v===undefined?'—':(v>0?'+':'')+fmt(v)+'%';if(v)p.className=v>0?'art':'eksi';e.append(ad,p,f);
 [0,1].forEach(j=>{const i=document.createElement('input');i.inputMode='decimal';i.setAttribute('aria-label',k+(j?' üst değer':' alt değer'));i.value=(deger[k]||[])[j]||'';
@@ -282,7 +290,9 @@ const y=document.createElement('button');y.className='yildiz';y.setAttribute('ar
 y.onclick=()=>{yild=yild.includes(k)?yild.filter(x=>x!==k):[k,...yild];yaz('yildiz',JSON.stringify(yild));sirala();if(yild[0]===k)$('izle').scrollTop=0};
 e.append(y);
 const isik=ISIK.map(([a,ad])=>{const b=document.createElement('button');b.className='isik';b.dataset.a=a;b.setAttribute('aria-label',k+' '+ad);
-b.onclick=()=>{const i=kimlik(k,a);if(!i)return;const y=k+'.'+a;kapat[y]=kapat[y]===i?'':i;yaz('kapat',JSON.stringify(kapat));sirala()};return b});
+b.onclick=()=>{const i=kimlik(k,a);if(a==='t'||a==='y'){if(i){const x=trend[k][a];(sil[k]=sil[k]||[]).push(a==='t'?{a,t1:x.t1,t2:x.t2,e:x.e}:{a,r:x.r});yaz('sil',JSON.stringify(sil));sec(k);sirala();draw()}else if(silinmis(k,a))geriGetir(k,a);return}
+if(!i)return;const y=k+'.'+a;kapat[y]=kapat[y]===i?'':i;yaz('kapat',JSON.stringify(kapat));sirala()};
+if(a==='t'||a==='y')b.oncontextmenu=e=>{e.preventDefault();if(silinmis(k,a))geriGetir(k,a)};return b});
 ad.onclick=async()=>{$('sym').value=k;if(innerWidth<=800)goster(false);await hisse(k);trendeGit()};
 e.prepend(...isik);satir[k]=e}sirala();suz()}
 function trendeGit(){const v=trend[name];if(!v)return;const t={t1:[v.t,v.y].filter(Boolean).map(x=>x.t1).sort()[0]};tf='G';document.querySelectorAll('[data-tf]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tf==='G'));D=agg(RAW);
@@ -295,7 +305,7 @@ $('ara').onkeydown=e=>{if(e.key!=='Enter')return;const k=kodlar.find(k=>satir[k]
 const goster=v=>{$('izle').hidden=!v;$('ac').setAttribute('aria-pressed',v)};
 $('ac').onclick=()=>goster($('izle').hidden);if(innerWidth<=800)goster(false);
 const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({})),al('data/degisim.json').catch(()=>({})),al('data/trend.json').catch(()=>({}))]).then(([a,son,u,dg,tr])=>{trend=tr;degisim=dg;kur(a,son,u,dg);draw()}).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
+Promise.all([al('data/semboller.json'),al('data/son.json').catch(()=>({})),al('data/ust.json').catch(()=>({})),al('data/degisim.json').catch(()=>({})),al('data/trend.json').catch(()=>({}))]).then(([a,son,u,dg,tr])=>{ham=tr;degisim=dg;kur(a,son,u,dg);draw()}).catch(()=>{$('satirlar').textContent='Liste verisi bulunamadı.'});
 mikAcik=oku('miknatis')!=='0';$('mik').setAttribute('aria-pressed',mikAcik);
 $('mik').onclick=()=>{mikAcik=!mikAcik;yaz('miknatis',mikAcik?'1':'0');$('mik').setAttribute('aria-pressed',mikAcik);draw()};
 fetch('data/zaman.json',{cache:'no-cache'}).then(r=>r.ok?r.json():'').then(z=>{zaman=z;draw()}).catch(()=>{});
@@ -307,11 +317,11 @@ const durumYaz=t=>$('esit').textContent=t;
 async function api(yol,ayar={}){const r=await fetch('https://api.github.com'+yol,{...ayar,cache:'no-store',headers:{Authorization:'Bearer '+oku('anahtar'),Accept:'application/vnd.github+json'}});if(!r.ok)throw r.status;return r.json()}
 function yerel(){const o={},adlar=new Set(Object.keys(mem));try{Object.keys(localStorage).forEach(k=>adlar.add(k))}catch(e){}
 for(const k of adlar)if((k.startsWith('bg:')&&k!=='bg:Örnek veri')||k==='yildiz'){const v=oku(k);if(v!=null)o[k]=v}
-for(const g of['alarm','daire','kapat'])for(const[s,v]of Object.entries(kayit(g,{})))o[g+'/'+s]=JSON.stringify(v);return o}
-function uygula(o){const grup={alarm:{},daire:{},kapat:{}};
+for(const g of['alarm','daire','kapat','sil'])for(const[s,v]of Object.entries(kayit(g,{})))o[g+'/'+s]=JSON.stringify(v);return o}
+function uygula(o){const grup={alarm:{},daire:{},kapat:{},sil:{}};
 for(const[k,v]of Object.entries(o)){const[g,s]=k.split('/');if(grup[g]&&s)grup[g][s]=JSON.parse(v);else if(oku(k)!==v)yaz(k,v)}
 for(const g in grup)if(JSON.stringify(grup[g])!==JSON.stringify(kayit(g,{})))yaz(g,JSON.stringify(grup[g]))
-yild=kayit('yildiz',[]);deger=kayit('alarm',{});kapali=kayit('daire',{});kapat=kayit('kapat',{});
+yild=kayit('yildiz',[]);deger=kayit('alarm',{});kapali=kayit('daire',{});kapat=kayit('kapat',{});sil=kayit('sil',{});secHepsi();
 for(const k of kodlar)satir[k].querySelectorAll('input').forEach((i,j)=>{if(i!==document.activeElement)i.value=(deger[k]||[])[j]||''});
 if(kodlar.length)sirala();
 if(!pend&&!drag){const y=kayit(key(),[]);if(JSON.stringify(y)!==JSON.stringify(draws)){draws=y;sel=null}draw()}}

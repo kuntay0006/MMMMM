@@ -95,9 +95,9 @@ def dusen_trend(d):
     d = d[(d["High"] > 0) & (d["Close"] > 0)]
     N = len(d)
     if N < 130:
-        return None
+        return []
     H, C = np.log(d["High"].to_numpy(float)), np.log(d["Close"].to_numpy(float))
-    en = None
+    adaylar = []
     for pencere in (150, 250, 400, 600):
         bas = max(0, N - pencere)
         a = bas + int(H[bas:].argmax())
@@ -121,11 +121,14 @@ def dusen_trend(d):
             if temas < 3 or H[a] - cizgi[-1] < 0.15 or fark < -0.25:
                 continue
             puan = (temas, -(eski_kapanis + tasan), pencere)
-            if en is None or puan > en[0]:
-                durum = "yesil" if fark > 0.005 else "turuncu" if fark > -0.03 else "sari"
-                en = (puan, a, egim, {"t1": d.index[a], "p1": float(d["High"].iloc[a]), "t2": d.index[j],
-                             "p2": float(d["High"].iloc[j]), "d": durum, "n": temas})
-    return en[3] if en else None
+            durum = "yesil" if fark > 0.005 else "turuncu" if fark > -0.03 else "sari"
+            adaylar.append((puan, {"t1": d.index[a], "p1": float(d["High"].iloc[a]), "t2": d.index[j],
+                                   "p2": float(d["High"].iloc[j]), "e": float(egim), "d": durum, "n": temas}))
+    secilen = []
+    for _, x in sorted(adaylar, key=lambda z: z[0], reverse=True):
+        if all(abs(x["e"] - y["e"]) > 0.15 * abs(y["e"]) for y in secilen):
+            secilen.append(x)
+    return secilen[:5]
 
 def yatay_kanal(d):
     """En az 100 işlem günlük yatay bant: direnç en az 3, destek en az 2 temas, genişlik en çok %35."""
@@ -140,6 +143,7 @@ def yatay_kanal(d):
                 adet, son_i = adet + 1, i
         return adet
 
+    secilen = []
     for W in (300, 250, 200, 150, 100):  # en uzun bant önce
         a, b = N - 10 - W, N - 10
         if a < 0:
@@ -167,25 +171,18 @@ def yatay_kanal(d):
             kimlik = f"{durum}:{R:.1f}"
         else:
             continue
-        return {"t1": d.index[a], "r": float(R), "s": float(S), "d": durum, "n": ust, "id": kimlik}
-    return None
+        if all(abs(R / x["r"] - 1) > 0.03 for x in secilen):
+            secilen.append({"t1": d.index[a], "r": float(R), "s": float(S), "d": durum, "n": ust, "id": kimlik})
+    return secilen
 
 def tarama(d, gun_acik=False):
-    """Beş ışık. Her değer, durumun kimliğidir; ışık kapatılınca yeni kimlik gelene kadar sönük kalır."""
+    """Her aday çizgi için durum, hacim (h) ve kapanış (k) bilgisi; o = ortalamaların üzerinde."""
     d = d[(d["High"] > 0) & (d["Low"] > 0) & (d["Close"] > 0)]
-    t, y = dusen_trend(d), yatay_kanal(d)
-    if not t and not y:
+    ts, ys = dusen_trend(d), yatay_kanal(d)
+    if not ts and not ys:
         return None
     N, C = len(d), d["Close"].to_numpy(float)
     V, tarih = d["Volume"].to_numpy(float), d.index
-    seviyeler = []  # her kırılım türü için seviye dizisi
-    if t:
-        a, b = tarih.get_loc(t["t1"]), tarih.get_loc(t["t2"])
-        egim = np.log(t["p2"] / t["p1"]) / (b - a)
-        seviyeler.append(t["p1"] * np.exp(egim * (np.arange(N) - a)))
-        t["id"] = t["d"] + ":" + t["t1"]
-    if y:
-        seviyeler.append(np.full(N, y["r"]))
 
     def seri_basi(maske):  # sonda kesintisiz doğru olan dizinin ilk günü
         if not len(maske) or not maske[-1]:
@@ -195,23 +192,26 @@ def tarama(d, gun_acik=False):
             i -= 1
         return i
 
-    h = k = ""
-    for tur, seviye in zip([x for x in (t, y) if x], seviyeler):
+    def kirilim(x, seviye):
+        x["h"] = x["k"] = ""
         ustte = C > seviye * 1.005
         i = seri_basi(ustte)
         if i is None or i < N - 10:
-            continue
-        if tur is t:
-            t["id"] = "yesil:" + tarih[i]
+            return
         if V[i] >= 1.5 * V[i - 20:i].mean() > 0:
-            h = tarih[i]
+            x["h"] = tarih[i]
         biten = ustte[:-1] if gun_acik else ustte  # seans sürerken bugün "kapanış" sayılmaz
         if biten[-2:].all():
-            k = tarih[i]
+            x["k"] = tarih[i]
+
+    for t in ts:
+        a = tarih.get_loc(t["t1"])
+        kirilim(t, t["p1"] * np.exp(t["e"] * (np.arange(N) - a)))
+    for y in ys:
+        kirilim(y, np.full(N, y["r"]))
     s = d["Close"]
     i = seri_basi(((s > s.rolling(21).mean()) & (s > s.rolling(50).mean())).to_numpy())
-    o = tarih[i] if i is not None else ""
-    return {"t": t, "y": y, "h": h, "k": k, "o": o}
+    return {"ts": ts, "ys": ys, "o": tarih[i] if i is not None else ""}
 
 tamam, son, trend = [], {}, {}
 for s in semboller:
