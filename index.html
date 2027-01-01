@@ -23,9 +23,9 @@ aside hr{width:28px;border:0;border-top:1px solid var(--line)}
 #alan{flex:1;min-width:0;position:relative}
 #alan canvas{position:absolute;inset:0;width:100%;height:100%}
 main{position:relative}
-#izle{width:clamp(560px,30%,680px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
+#izle{width:clamp(520px,28%,640px);flex:none;overflow-y:auto;background:#000;color:#eee;padding:0 4px 8px;font-size:12px;font-variant-numeric:tabular-nums}
 #izle[hidden]{display:none}
-.bas,.sat{display:grid;grid-template-columns:repeat(5,17px) 1.2fr 1.05fr 1.1fr 1.1fr 50px 1fr 1fr 24px;gap:2px}
+.bas,.sat{display:grid;grid-template-columns:repeat(5,18px) 1.15fr 1fr 1.1fr 1fr 1fr 1fr 28px;gap:4px}
 .bas{position:sticky;top:0;background:#000;padding:8px 0 6px;color:#999;text-align:center;z-index:1}
 .sat{margin-bottom:5px;content-visibility:auto;contain-intrinsic-size:auto 32px}
 .sat>*{min-width:0;height:32px;padding:0 2px;border-radius:6px;border:1px solid #2c2c31;background:linear-gradient(#2a2a30,#151518);box-shadow:inset 0 1px 0 #ffffff22,0 2px 3px #000,0 1px 0 #ffffff12;color:#eee;font:inherit;text-align:center;line-height:30px}
@@ -46,10 +46,8 @@ main{position:relative}
 .sat .isik.sari::before{background:#d9c163}.sat .isik.turuncu::before{background:#7db7e8}.sat .isik.yesil::before{background:#7fbf9a}
 .sat .isik.kapali::before{background:none;border:1px dashed #777}
 #yuz{align-self:center;font-weight:700;white-space:nowrap}.sat .kutu.yesil::before{background:#7fbf9a}
-.sat>.cikis{display:flex;gap:1px;align-items:center;justify-content:center;padding:0}
-.cikis i{width:14px;height:18px;border-radius:3px;background:#222;color:#777;font:normal 700 9px/18px system-ui;text-align:center}
-.cikis i.s,.cikis i.d{background:#e5484d;color:#fff}.cikis i.m{background:#d9c163;color:#000}
-@media(max-width:800px){.bas,.sat{grid-template-columns:repeat(5,13px) 1.2fr 1fr 1fr 1fr 46px .8fr .8fr 22px;gap:1px;font-size:10px}}
+.sat input.don.sari{background:#d9c163;color:#000}.sat input.don.mavi{background:#7db7e8;color:#000}.sat input.don.kirmizi{background:#d9484d;color:#fff}.sat input.don.bekle{border:1px dashed #888}
+@media(max-width:800px){.bas,.sat{grid-template-columns:repeat(5,14px) 1.2fr 1fr 1fr 1fr .9fr .9fr 22px;gap:1px;font-size:10px}}
 @media(max-width:800px){#izle{position:absolute;inset:0 0 0 49px;width:auto;z-index:5}}
 #m21{box-shadow:inset 0 -3px var(--a)}#m50{box-shadow:inset 0 -3px var(--b)}#m100{box-shadow:inset 0 -3px #9b59d0}#m200{box-shadow:inset 0 -3px #0ea5c6}
 #m100[aria-pressed=true]{background:#9b59d0;border-color:#9b59d0}#m200[aria-pressed=true]{background:#0ea5c6;border-color:#0ea5c6}#m50[aria-pressed=true]{background:var(--b);border-color:var(--b)}#m21[aria-pressed=true],#m50[aria-pressed=true]{box-shadow:none}
@@ -68,7 +66,7 @@ main{position:relative}
 <button id="del" title="Seçileni sil" aria-label="Seçileni sil"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
 <button id="clr" title="Tümünü sil" aria-label="Tümünü sil"><svg viewBox="0 0 24 24"><path d="M3 7h11M7 7V4h3v3M4.5 7l1 13h6l1-13M15 11l6 6M21 11l-6 6"/></svg></button>
 </aside><div id="alan"><canvas id="c" aria-label="Fiyat grafiği"></canvas></div>
-<section id="izle" aria-label="Takip listesi"><div class="bas"><button id="tfil" title="Düşen trendli hisseleri göster" aria-pressed="false">T</button><span title="Yatay kanal">Y</span><span title="Hacim onayı">H</span><span title="2 gün kapanış teyidi">K</span><span title="MA 21 ve MA 50 üzerinde">O</span><input id="ara" placeholder="Hisse ara" aria-label="Hisse ara" autocomplete="off"><span>%</span><span>Fiyat</span><span title="Alış fiyatınız">Giriş</span><span title="S: ATR stopu · D: 10 günlük dip · M: MA 10">Çıkış</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
+<section id="izle" aria-label="Takip listesi"><div class="bas"><button id="tfil" title="Düşen trendli hisseleri göster" aria-pressed="false">T</button><span title="Yatay kanal">Y</span><span title="Hacim onayı">H</span><span title="2 gün kapanış teyidi">K</span><span title="MA 21 ve MA 50 üzerinde">O</span><input id="ara" placeholder="Hisse ara" aria-label="Hisse ara" autocomplete="off"><span>%</span><span>Fiyat</span><span title="Trend dönüşü takibi">Dönüş</span><span>Alt ▼</span><span>Üst ▲</span><span>★</span></div><div id="satirlar"></div></section></main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const TOOLS={sel:['İmleç','Sürükleyerek kaydır. Çizgiye dokunup seç, taşı veya sil.'],trend:['Trend','Başlangıç ve bitiş noktasına dokun.'],kanal:['Paralel kanal','Taban için iki nokta, sonra genişlik için üçüncü noktaya dokun.'],olcu:['Cetvel','Ölçmek için başlangıca ve bitişe dokun.'],sr:['Destek/direnç','Seviyeye dokun.'],h:['Yatay çizgi','Fiyata dokun.'],v:['Dikey çizgi','Tarihe dokun.'],fib:['Fibonacci','Önce hareketin başına, sonra sonuna dokun.']};
@@ -98,7 +96,7 @@ if(k!==k0){out.push({...x});k0=k}else{b.h=Math.max(b.h,x.h);b.l=Math.min(b.l,x.l
 const setData=a=>{RAW=a;D=agg(a);load()};
 const mem={};
 const oku=k=>{if(k in mem)return mem[k];try{return localStorage.getItem(k)}catch(e){return null}};
-const yaz=(k,v)=>{if(/^(bg:|yildiz$|alarm$|daire$|kapat$|sil$|poz$)/.test(k)&&oku(k)!==v&&oku('anahtar'))planla();mem[k]=v;try{localStorage.setItem(k,v)}catch(e){msg='Tarayıcı kayda izin vermiyor; çizimler sayfa kapanınca kaybolur.'}};
+const yaz=(k,v)=>{if(/^(bg:|yildiz$|alarm$|daire$|kapat$|sil$|don$)/.test(k)&&oku(k)!==v&&oku('anahtar'))planla();mem[k]=v;try{localStorage.setItem(k,v)}catch(e){msg='Tarayıcı kayda izin vermiyor; çizimler sayfa kapanınca kaybolur.'}};
 const gecmisi={};
 const save=()=>{const eski=oku(key())||'[]',yeni=JSON.stringify(draws);if(eski!==yeni)(gecmisi[key()]=gecmisi[key()]||[]).push(eski);yaz(key(),yeni)};
 function geriAl(){if(pend){pend=null;draw();return}const e=(gecmisi[key()]||[]).pop();if(e===undefined){msg='Geri alınacak çizim hareketi yok.'}else{draws=JSON.parse(e);sel=null;olcum=null;yaz(key(),e)}draw()}
@@ -108,7 +106,7 @@ n=v?v.n:90;ky=v?v.ky:1;off=v?v.off:0;end=D.length+(v?v.s:4);draw()}
 const PW=()=>W-R,PH=()=>H-AX,step=()=>PW()/n;
 const X=i=>(i-(end-n)+.5)*step(),I=x=>x/step()+end-n-.5;
 const main=()=>PH()*(on.vol?.8:1);
-let poz={},pozDur={},ham={},trend={},oto=true,logo=false,olcum=null,kilit=false;
+let don={},donDur={},ham={},trend={},oto=true,logo=false,olcum=null,kilit=false;
 const T=p=>logo?Math.log(p):p,U=v=>logo?Math.exp(v):v;
 const Y=p=>(hi-T(p))/(hi-lo)*main(),P=y=>U(hi-y/main()*(hi-lo));
 // çizim noktaları tarih + ileri mum sayısı olarak saklanır
@@ -181,9 +179,8 @@ g.fillRect(lx,ly,w,22);g.fillStyle=C.bg;g.fillText(yazi,lx+7,ly+11);g.font='11px
 const yk=oto&&tf==='G'&&trend[name]&&trend[name].y;
 if(yk){const i1=D.findIndex(x=>x.t>=yk.t1);g.strokeStyle=g.fillStyle='#4fd1c5';g.lineWidth=1.5;g.setLineDash([10,4]);
 for(const[v,ad]of[[yk.r,'Oto direnç'],[yk.s,'Oto destek']]){const y=Y(v);line(X(i1),y,X(D.length+9),y);g.fillText(ad+': '+fmt(v),Math.max(4,X(i1)+6),y-8)}g.setLineDash([])}
-const po=poz[name]&&RAW.length>20?cikisHesap(RAW,poz[name]):null;
-if(po){for(const[v,ad,renk]of[[po.p,'Giriş','#2fbf98'],[po.stop,'S · ATR stopu','#f0647a'],[po.dip,'D · 10 günlük dip','#b57bff']]){const y=Y(v);g.strokeStyle=g.fillStyle=renk;g.lineWidth=1.2;g.setLineDash([8,4]);line(0,y,PW(),y);g.setLineDash([]);g.fillText(ad+': '+fmt(v),6,y-7)}
-if(tf==='G'){g.strokeStyle=g.fillStyle='#d9c163';g.lineWidth=1;g.beginPath();D.forEach((x,i)=>{if(i>8)g[i===9?'moveTo':'lineTo'](X(i),Y(ort10(D,i)))});g.stroke();g.fillText('M · MA 10: '+fmt(po.ma),6,12)}}
+const ds=don[name]&&don[name].a&&donusHesap(RAW);
+if(ds){g.fillStyle=C.ink;g.fillText('Dönüş işaretleri: '+ds.n+'/7',6,28);DONAD.forEach((ad,i)=>{g.fillStyle=ds.var_[i]?'#f0647a':C.mut;g.fillText((ds.var_[i]?'● ':'○ ')+ad,6,43+i*14)})}
 const tc=oto&&tf==='G'&&trend[name]&&trend[name].t;
 if(tc){const i1=D.findIndex(x=>x.t===tc.t1),i2=D.findIndex(x=>x.t===tc.t2);if(i1>=0&&i2>i1){const e=Math.log(tc.p2/tc.p1)/(i2-i1),v=i=>tc.p1*Math.exp(e*(i-i1));
 g.strokeStyle=g.fillStyle='#ff9f43';g.lineWidth=2;g.setLineDash([10,4]);g.beginPath();for(let i=i1;i<D.length+10;i++)g[i===i1?'moveTo':'lineTo'](X(i),Y(v(i)));g.stroke();g.setLineDash([]);
@@ -199,7 +196,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v24${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v26${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){olcum=null;tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -269,9 +266,9 @@ const sayi=x=>{x=x.trim();if(x.includes(','))x=x.replace(/\./g,'').replace(',','
 function durum(k){const f=fiyat[k],[a,u]=deger[k]||['',''];if(f===undefined)return'';return sayi(a)>f?'kirmizi':sayi(u)<=f?'yesil':''}
 function sirala(){const odak=document.activeElement;
 const renk=k=>Math.min(.2,...['t','y'].filter(a=>yanik(k,a)).map(a=>({yesil:0,turuncu:.1,sari:.2})[trend[k][a].d]));
-const grup=k=>{const c=cikisSay(k);if(c)return -10-c;if(yild.includes(k))return 0;if(durum(k))return 1;if(poz[k])return 1.5;const s=ISIK.filter(([a])=>yanik(k,a)).length;return s?2+(5-s)+renk(k):10};
+const grup=k=>{const dr=donRenk(k);if(dr==='kirmizi')return -2;if(dr==='mavi')return -1;if(yild.includes(k))return 0;if(durum(k))return 1;const s=ISIK.filter(([a])=>yanik(k,a)).length;return s?2+(5-s)+renk(k):10};
 kodlar.sort((a,b)=>grup(a)-grup(b)||(grup(a)?a.localeCompare(b,'tr'):yild.indexOf(a)-yild.indexOf(b)));
-for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);isikCiz(k,e);pozCiz(k,e);e.lastChild.textContent=yild.includes(k)?'★':'☆';e.lastChild.setAttribute('aria-pressed',yild.includes(k));$('satirlar').append(e)}
+for(const k of kodlar){const e=satir[k];e.className='sat '+durum(k);isikCiz(k,e);donCiz(k,e);e.lastChild.textContent=yild.includes(k)?'★':'☆';e.lastChild.setAttribute('aria-pressed',yild.includes(k));$('satirlar').append(e)}
 if(odak&&odak!==document.activeElement&&$('izle').contains(odak))odak.focus({preventScroll:true})}
 const ISIK=[['t','Düşen trend'],['y','Yatay kanal'],['h','Hacim onayı'],['k','2 gün kapanış teyidi'],['o','MA 21 ve MA 50 üzerinde']];
 let kapat=kayit('kapat',{});
@@ -287,13 +284,12 @@ const silinmis=(k,a)=>(sil[k]||[]).some(z=>z.a===a);
 function geriGetir(k,a){sil[k]=(sil[k]||[]).filter(z=>z.a!==a);yaz('sil',JSON.stringify(sil));sec(k);sirala();draw()}
 function isikCiz(k,e){e.querySelectorAll('.isik').forEach(b=>{const a=b.dataset.a,i=kimlik(k,a),ac=yanik(k,a),v=trend[k];
 b.className='isik '+(!i?((a==='t'||a==='y')&&silinmis(k,a)?'kapali':''):!ac?'kapali':a==='t'||a==='y'?v[a].d:'yesil');b.title=b.getAttribute('aria-label')+(!i?': yok':ac?': kapatmak için tıkla':': kapalı, açmak için tıkla')})}
-function kur(liste,son,u,dg){secHepsi();poz=kayit('poz',{});setTimeout(pozHepsi);kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
+function kur(liste,son,u,dg){secHepsi();don=kayit('don',{});setTimeout(donHepsi);kodlar=liste.slice();fiyat=son;ust=u;for(const k of kodlar){const e=document.createElement('div');
 const ad=document.createElement('button');ad.className='ad';ad.textContent=k;ad.onclick=()=>{$('sym').value=k;hisse(k);if(innerWidth<=800)goster(false)};
 const f=document.createElement('span');f.textContent=k in son?fmt(son[k]):'—';const p=document.createElement('span'),v=dg[k];p.textContent=v===undefined?'—':(v>0?'+':'')+fmt(v)+'%';if(v)p.className=v>0?'art':'eksi';e.append(ad,p,f);
-const gi=document.createElement('input');gi.className='giris';gi.inputMode='text';gi.setAttribute('aria-label',k+' giriş fiyatı');gi.title='Alış fiyatı, isterseniz tarihle: 100 15.12. Silince işlem kapanır.';
-gi.onchange=()=>girisYaz(k,gi.value);gi.onkeydown=ev=>{if(ev.key==='Enter')gi.blur()};
-const ck=document.createElement('span');ck.className='cikis';ck.innerHTML=[['s','S'],['d','D'],['m','M']].map(([a,h])=>'<i data-a="'+a+'">'+h+'</i>').join('');
-ck.title='S: ATR stopu · D: 10 günlük dip · M: MA 10';e.append(gi,ck);
+const dn=document.createElement('input');dn.className='don';dn.inputMode='decimal';dn.setAttribute('aria-label',k+' dönüş takip fiyatı');
+dn.onchange=()=>donYaz(k,dn.value);dn.onkeydown=ev=>{if(ev.key==='Enter')dn.blur()};e.append(dn);
+
 [0,1].forEach(j=>{const i=document.createElement('input');i.inputMode='decimal';i.setAttribute('aria-label',k+(j?' üst değer':' alt değer'));i.value=(deger[k]||[])[j]||'';
 i.onchange=()=>{(deger[k]=deger[k]||['',''])[j]=i.value;yaz('alarm',JSON.stringify(deger));setTimeout(sirala)};
 i.onkeydown=ev=>{if(ev.key==='Enter')i.blur()};e.append(i)});
@@ -313,28 +309,32 @@ const suz=()=>{const q=$('ara').value.trim().toUpperCase().replace(/İ/g,'I');co
 $('ara').oninput=suz;
 $('tfil').onclick=()=>{$('tfil').setAttribute('aria-pressed',$('tfil').getAttribute('aria-pressed')!=='true');suz()};
 $('ara').onkeydown=e=>{if(e.key!=='Enter')return;const k=kodlar.find(k=>satir[k].style.display!=='none');if(k){satir[k].querySelector('.ad').click();e.target.blur()}};
-// çıkış sinyalleri: S = ATR stopu, D = 10 günlük dip, M = MA 10
-const atrDizi=a=>{const n=[];let top=0;a.forEach((x,i)=>{const o=i?a[i-1].c:x.c,tr=Math.max(x.h-x.l,Math.abs(x.h-o),Math.abs(o-x.l));if(i<14){top+=tr;n[i]=top/(i+1)}else n[i]=(13*n[i-1]+tr)/14});return n};
-const dip10=(a,i)=>Math.min(...a.slice(Math.max(0,i-10),i).map(x=>x.l));
-const ort10=(a,i)=>{const d=a.slice(Math.max(0,i-9),i+1);return d.reduce((t,x)=>t+x.c,0)/d.length};
-function cikisHesap(a,po){const L=a.length-1,ref=a.find(x=>x.t===po.rt),p=po.p*(ref?ref.c/po.rc:1); // bölünme sonrası uyarlama
-let i0=a.findIndex(x=>x.t>=po.t);if(i0<1)i0=L;const n=atrDizi(a);let stop=p-2*n[i0-1],zirve=p,s=false,d=false;
-for(let i=i0;i<=L;i++){const x=a[i],ilk=i===i0;if((ilk?x.c:x.l)<=stop)s=true;zirve=Math.max(zirve,ilk?x.c:x.h);stop=Math.max(stop,zirve-3*n[i]);if(x.c<dip10(a,i))d=true}
-return{p,stop,dip:dip10(a,L),ma:ort10(a,L),s,d,m:a[L].c<ort10(a,L)}}
-const pozGuncel=async k=>{if(!poz[k]){delete pozDur[k];return}try{pozDur[k]=cikisHesap(await csvAl(k),poz[k])}catch(e){}};
+// trend dönüşü: yükselişin bittiğine dair 7 işaret
+const DONAD=['Daha alçak tepe','Son dip kırıldı','RSI uyumsuzluğu','MACD aşağı kesti','MA 21 altında','Hacimli satış günleri','Tepede dönüş mumu'];
+function donusHesap(a){const L=a.length-1;if(L<60)return null;
+const ema=(d,n)=>{let e=d[0];return d.map(x=>e+=2/(n+1)*(x-e))},c=a.map(x=>x.c);
+const e12=ema(c,12),e26=ema(c,26),macd=e12.map((v,i)=>v-e26[i]),sig=ema(macd,9);
+let u=0,d=0;const rsi=c.map((v,i)=>{const f=i?v-c[i-1]:0,n=Math.min(i||1,14);u+=(Math.max(f,0)-u)/n;d+=(Math.max(-f,0)-d)/n;return d?100-100/(1+u/d):100});
+const tepe=[],dip=[];for(let i=3;i<=L-3;i++){const k=a.slice(i-3,i+4);if(k.every(x=>x.h<=a[i].h))tepe.push(i);if(k.every(x=>x.l>=a[i].l))dip.push(i)}
+const[t1,t2]=tepe.slice(-2),son=tepe.filter(i=>i>=L-60).slice(-3);
+let satis=0;for(let i=L-9;i<=L;i++){const ort=a.slice(i-20,i).reduce((s,x)=>s+x.v,0)/20;if(c[i]<c[i-1]&&a[i].v>1.5*ort)satis++}
+let mum=false;for(let i=L-4;i<=L;i++){const x=a[i],o=a[i-1];if(x.h<.97*Math.max(...a.slice(i-19,i+1).map(y=>y.h)))continue;
+const govde=Math.abs(x.c-x.o),ustFitil=x.h-Math.max(x.o,x.c),altFitil=Math.min(x.o,x.c)-x.l;
+if((o.c>o.o&&x.c<x.o&&x.o>=o.c&&x.c<=o.o)||(govde>0&&ustFitil>=2*govde&&altFitil<=govde))mum=true}
+const var_=[t2!==undefined&&a[t2].h<a[t1].h,dip.length>0&&c[L]<a[dip[dip.length-1]].l,
+son.some((j,i)=>i&&a[j].h>a[son[i-1]].h&&rsi[j]<rsi[son[i-1]]-2),macd[L]<sig[L],c[L]<c.slice(-21).reduce((s,v)=>s+v,0)/21,satis>=2,mum];
+const n=var_.filter(Boolean).length;return{var_,n,renk:n>=5?'kirmizi':n>=4?'mavi':n>=2?'sari':''}}
 const csvAl=async k=>{const r=await fetch('data/'+k+'.csv',{cache:'no-cache'});if(!r.ok)throw 0;return parse(await r.text())};
-async function pozHepsi(){await Promise.all([...new Set([...Object.keys(poz),...Object.keys(pozDur)])].map(pozGuncel));if(kodlar.length)sirala();draw()}
-const cikisSay=k=>{const v=poz[k]&&pozDur[k];return v?v.s+v.d+v.m:0};
-function pozCiz(k,e){const v=poz[k]&&pozDur[k],g=e.querySelector('.giris');if(g!==document.activeElement)g.value=poz[k]?String(poz[k].p).replace('.',','):'';
-e.querySelectorAll('.cikis i').forEach(x=>x.className=v&&v[x.dataset.a]?x.dataset.a:'')}
-// "100" ya da "100 15.12" (alış tarihi)
-async function girisYaz(k,metin){const[f,t]=metin.trim().split(/\s+/),p=sayi(f||'');
-if(!(p>0)){poz[k]=0}else try{const a=await csvAl(k),L=a.length-1;let tarih=a[L].t;const m=(t||'').match(/^(\d{1,2})[./](\d{1,2})(?:[./](\d{4}))?$/);
-if(m){const ay=m[2].padStart(2,'0'),gun=m[1].padStart(2,'0');let y=m[3]||tarih.slice(0,4);if(!m[3]&&y+'-'+ay+'-'+gun>tarih)y--;tarih=y+'-'+ay+'-'+gun}
-else if(poz[k])tarih=poz[k].t;
-const r=a[Math.max(0,L-1)];poz[k]={p,t:tarih,rt:r.t,rc:r.c}}catch(e){msg=k+' verisi alınamadı.'}
-yaz('poz',JSON.stringify(poz));await pozGuncel(k);sirala();draw()}
-setInterval(pozHepsi,300000);
+async function donGuncel(k){const v=don[k];if(!v){delete donDur[k];return}try{const a=await csvAl(k);
+if(!v.a&&a[a.length-1].c>=v.p){v.a=1;yaz('don',JSON.stringify(don))} // izleme, fiyat yazılan seviyeye gelince başlar
+if(v.a)donDur[k]=donusHesap(a);else delete donDur[k]}catch(e){}}
+async function donHepsi(){await Promise.all([...new Set([...Object.keys(don),...Object.keys(donDur)])].map(donGuncel));if(kodlar.length)sirala();draw()}
+const donRenk=k=>don[k]&&donDur[k]?donDur[k].renk:'';
+function donCiz(k,e){const i=e.querySelector('.don'),v=don[k],s=v&&donDur[k];if(i!==document.activeElement)i.value=v?String(v.p).replace('.',','):'';
+i.className='don '+(donRenk(k)||(v&&!v.a?'bekle':''));
+i.title=!v?'Dönüş takibi için fiyat yazın':!v.a?'Fiyat bu seviyeye gelince izleme başlar':s?s.n+'/7 işaret: '+(DONAD.filter((x,j)=>s.var_[j]).join(', ')||'yok'):''}
+async function donYaz(k,m){const p=sayi(m);don[k]=p>0?{p,a:0}:0;delete donDur[k];yaz('don',JSON.stringify(don));await donGuncel(k);sirala();draw()}
+setInterval(donHepsi,300000);
 const goster=v=>{$('izle').hidden=!v;$('ac').setAttribute('aria-pressed',v)};
 $('ac').onclick=()=>goster($('izle').hidden);if(innerWidth<=800)goster(false);
 const al=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
@@ -350,12 +350,12 @@ const durumYaz=t=>$('esit').textContent=t;
 async function api(yol,ayar={}){const r=await fetch('https://api.github.com'+yol,{...ayar,cache:'no-store',headers:{Authorization:'Bearer '+oku('anahtar'),Accept:'application/vnd.github+json'}});if(!r.ok)throw r.status;return r.json()}
 function yerel(){const o={},adlar=new Set(Object.keys(mem));try{Object.keys(localStorage).forEach(k=>adlar.add(k))}catch(e){}
 for(const k of adlar)if((k.startsWith('bg:')&&k!=='bg:Örnek veri')||k==='yildiz'){const v=oku(k);if(v!=null)o[k]=v}
-for(const g of['alarm','daire','kapat','sil','poz'])for(const[s,v]of Object.entries(kayit(g,{})))o[g+'/'+s]=JSON.stringify(v);return o}
-function uygula(o){const grup={alarm:{},daire:{},kapat:{},sil:{},poz:{}};
+for(const g of['alarm','daire','kapat','sil','don'])for(const[s,v]of Object.entries(kayit(g,{})))o[g+'/'+s]=JSON.stringify(v);return o}
+function uygula(o){const grup={alarm:{},daire:{},kapat:{},sil:{},don:{}};
 for(const[k,v]of Object.entries(o)){const[g,s]=k.split('/');if(grup[g]&&s)grup[g][s]=JSON.parse(v);else if(oku(k)!==v)yaz(k,v)}
 for(const g in grup)if(JSON.stringify(grup[g])!==JSON.stringify(kayit(g,{})))yaz(g,JSON.stringify(grup[g]))
-yild=kayit('yildiz',[]);deger=kayit('alarm',{});kapali=kayit('daire',{});kapat=kayit('kapat',{});sil=kayit('sil',{});secHepsi();poz=kayit('poz',{});setTimeout(pozHepsi);
-for(const k of kodlar)satir[k].querySelectorAll('input:not(.giris)').forEach((i,j)=>{if(i!==document.activeElement)i.value=(deger[k]||[])[j]||''});
+yild=kayit('yildiz',[]);deger=kayit('alarm',{});kapali=kayit('daire',{});kapat=kayit('kapat',{});sil=kayit('sil',{});secHepsi();don=kayit('don',{});setTimeout(donHepsi);
+for(const k of kodlar)satir[k].querySelectorAll('input:not(.don)').forEach((i,j)=>{if(i!==document.activeElement)i.value=(deger[k]||[])[j]||''});
 if(kodlar.length)sirala();
 if(!pend&&!drag){const y=kayit(key(),[]);if(JSON.stringify(y)!==JSON.stringify(draws)){draws=y;sel=null}draw()}}
 async function esitle(){if(!oku('anahtar'))return;if(calisiyor||drag||pend)return planla();calisiyor=true;durumYaz('Eşitleniyor…');
