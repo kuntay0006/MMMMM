@@ -52,14 +52,18 @@ main{position:relative}
 #m21{box-shadow:inset 0 -3px var(--a)}#m50{box-shadow:inset 0 -3px var(--b)}#m100{box-shadow:inset 0 -3px #9b59d0}#m200{box-shadow:inset 0 -3px #0ea5c6}
 #m100[aria-pressed=true]{background:#9b59d0;border-color:#9b59d0}#m200[aria-pressed=true]{background:#0ea5c6;border-color:#0ea5c6}#m50[aria-pressed=true]{background:var(--b);border-color:var(--b)}#m21[aria-pressed=true],#m50[aria-pressed=true]{box-shadow:none}
 .bas{align-items:center}.bas input{display:block;width:100%;min-width:0;height:28px;padding:0 4px;border-radius:6px;border:1px solid #44444c;background:#0c0c0e;color:#eee;font:inherit;text-align:center}
+#gtpanel{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:12px}#gtpanel[hidden]{display:none}
+#gtsonuc{overflow-x:auto}#gtpanel table{border-collapse:collapse;font-variant-numeric:tabular-nums}#gtpanel td,#gtpanel th{border:1px solid var(--line);padding:6px 10px;text-align:right}#gtpanel td:first-child,#gtpanel th:first-child{text-align:left}
 </style></head><body>
 <nav>
 <button id="ac" aria-pressed="true">Liste</button>
 <input id="sym" list="liste" placeholder="Hisse kodu" aria-label="Hisse kodu"><datalist id="liste"></datalist><span id="yuz" title="Günlük değişim"></span>
 <button data-tf="G" aria-pressed="true">Günlük</button><button data-tf="H" aria-pressed="false">Haftalık</button><button data-tf="A" aria-pressed="false">Aylık</button>
-<button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="m100" aria-pressed="true">MA 100</button><button id="m200" aria-pressed="true">MA 200</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button><button id="log" aria-pressed="false" title="Logaritmik ölçek">Log</button><button id="oto" aria-pressed="true" title="Otomatik düşen trend çizgisi">Oto trend</button><button id="esit" title="Bilgisayarlar arasında eşitle">Eşitle</button>
+<button id="m21" aria-pressed="true">MA 21</button><button id="m50" aria-pressed="true">MA 50</button><button id="m100" aria-pressed="true">MA 100</button><button id="m200" aria-pressed="true">MA 200</button><button id="vol" aria-pressed="true">Hacim + Ort. 20</button><button id="log" aria-pressed="false" title="Logaritmik ölçek">Log</button><button id="gt" title="Sinyallerin geçmiş başarısı">Geri test</button><button id="oto" aria-pressed="true" title="Otomatik düşen trend çizgisi">Oto trend</button><button id="esit" title="Bilgisayarlar arasında eşitle">Eşitle</button>
 </nav>
 <div id="info"></div>
+<div id="gtpanel" hidden><p><button id="gt50">50 hisse birlikte</button> <button id="gtkapat">Kapat</button></p><p id="gtdurum"></p><div id="gtsonuc"></div>
+<p>Alış, sinyal günü kapanışından varsayılır. Komisyon ve kayma yok. Yalnızca bugün listede olan hisseler. “Dönüş uyarısı” satırında düşük yükselen oranı uyarının işe yaradığını gösterir. Her satırı “rastgele bir gün” ile karşılaştırın.</p></div>
 <main><aside><div id="tools"></div><hr>
 <button id="mik" title="Mıknatıs" aria-label="Mıknatıs" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 4v8a7 7 0 0 0 14 0V4h-4v8a3 3 0 0 1-6 0V4zM5 8h4M15 8h4"/></svg></button>
 <button id="kilit" title="Çizimleri kilitle" aria-label="Çizimleri kilitle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></button>
@@ -196,7 +200,7 @@ if(cur&&cur[1]>=0&&cur[1]<main()){const y=mk?mk.y:cur[1];g.save();g.setLineDash(
 g.fillStyle=C.ink;g.fillRect(PW(),y-9,R,18);g.fillStyle=C.bg;g.fillText(fmt(P(y)),PW()+4,y);g.restore()}
 const uc=mk?mk.uc:drag&&drag.uc;if(uc){g.lineWidth=1.5;g.strokeStyle=C.b;g.beginPath();g.arc(uc[0],uc[1],6,0,7);g.stroke()}
 yaz('gv:'+tf+name,JSON.stringify({n,ky,off,s:end-D.length}));
-$('info').textContent=`v26${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
+$('info').textContent=`v27${zaman?' · veri '+zaman:''} · ${name} · ${day(h.t)} · A ${fmt(h.o)} Y ${fmt(h.h)} D ${fmt(h.l)} K ${fmt(h.c)} · ${msg||TOOLS[tool][1]}`}
 function setTool(k){olcum=null;tool=k;pend=null;sel=null;msg='';[...$('tools').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));draw()}
 const IK={sel:'<path d="M12 3v18M3 12h18"/>',
 trend:'<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/>',
@@ -310,7 +314,7 @@ $('ara').oninput=suz;
 $('tfil').onclick=()=>{$('tfil').setAttribute('aria-pressed',$('tfil').getAttribute('aria-pressed')!=='true');suz()};
 $('ara').onkeydown=e=>{if(e.key!=='Enter')return;const k=kodlar.find(k=>satir[k].style.display!=='none');if(k){satir[k].querySelector('.ad').click();e.target.blur()}};
 // trend dönüşü: yükselişin bittiğine dair 7 işaret
-const DONAD=['Daha alçak tepe','Son dip kırıldı','RSI uyumsuzluğu','MACD aşağı kesti','MA 21 altında','Hacimli satış günleri','Tepede dönüş mumu'];
+const DONAD=['Daha alçak tepe','Son dip kırıldı','RSI uyumsuzluğu','MACD aşağı kesti','MA 9 altında','Hacimli satış günleri','Tepede dönüş mumu'];
 function donusHesap(a){const L=a.length-1;if(L<60)return null;
 const ema=(d,n)=>{let e=d[0];return d.map(x=>e+=2/(n+1)*(x-e))},c=a.map(x=>x.c);
 const e12=ema(c,12),e26=ema(c,26),macd=e12.map((v,i)=>v-e26[i]),sig=ema(macd,9);
@@ -322,7 +326,7 @@ let mum=false;for(let i=L-4;i<=L;i++){const x=a[i],o=a[i-1];if(x.h<.97*Math.max(
 const govde=Math.abs(x.c-x.o),ustFitil=x.h-Math.max(x.o,x.c),altFitil=Math.min(x.o,x.c)-x.l;
 if((o.c>o.o&&x.c<x.o&&x.o>=o.c&&x.c<=o.o)||(govde>0&&ustFitil>=2*govde&&altFitil<=govde))mum=true}
 const var_=[t2!==undefined&&a[t2].h<a[t1].h,dip.length>0&&c[L]<a[dip[dip.length-1]].l,
-son.some((j,i)=>i&&a[j].h>a[son[i-1]].h&&rsi[j]<rsi[son[i-1]]-2),macd[L]<sig[L],c[L]<c.slice(-21).reduce((s,v)=>s+v,0)/21,satis>=2,mum];
+son.some((j,i)=>i&&a[j].h>a[son[i-1]].h&&rsi[j]<rsi[son[i-1]]-2),macd[L]<sig[L],c[L]<c.slice(-9).reduce((s,v)=>s+v,0)/9,satis>=2,mum];
 const n=var_.filter(Boolean).length;return{var_,n,renk:n>=5?'kirmizi':n>=4?'mavi':n>=2?'sari':''}}
 const csvAl=async k=>{const r=await fetch('data/'+k+'.csv',{cache:'no-cache'});if(!r.ok)throw 0;return parse(await r.text())};
 async function donGuncel(k){const v=don[k];if(!v){delete donDur[k];return}try{const a=await csvAl(k);
@@ -381,6 +385,53 @@ kilit=oku('kilit')==='1';$('kilit').setAttribute('aria-pressed',kilit);
 $('kilit').onclick=()=>{kilit=!kilit;yaz('kilit',kilit?'1':'0');$('kilit').setAttribute('aria-pressed',kilit);msg=kilit?'Çizimler kilitli: taşınmaz.':'';draw()};
 oto=oku('oto')!=='0';$('oto').setAttribute('aria-pressed',oto);
 $('oto').onclick=()=>{oto=!oto;yaz('oto',oto?'1':'0');$('oto').setAttribute('aria-pressed',oto);draw()};
+// geri test: tarama kurallarını geçmişte her güne, yalnızca o güne kadarki veriyle uygular (veri.py ile aynı mantık)
+const gtHazirla=a=>({a,H:a.map(x=>Math.log(x.h)),C:a.map(x=>Math.log(x.c))});
+function gtTrend(v,N){const{H,C}=v;if(N<130)return null;let en=null;
+for(const W of[150,250,400,600]){let a=Math.max(0,N-W);for(let i=a+1;i<N;i++)if(H[i]>H[a])a=i;if(N-1-a<100)continue;
+const tepe=[];for(let j=a+6;j<N-2;j++){let ok=true;for(let k=j-5;k<=j+5&&k<N;k++)if(H[k]>H[j]){ok=false;break}if(ok)tepe.push(j)}
+for(const j of tepe){const e=(H[j]-H[a])/(j-a);if(e>=0)continue;let eski=0,tasan=0;
+for(let i=a;i<N-10&&eski<=2;i++){const c=H[a]+e*(i-a);if(C[i]>c+.01)eski++;if(H[i]>c+.03)tasan++}
+if(eski>2||tasan>.03*(N-a))continue;let temas=1,son=a;for(const p of tepe)if(p-son>=5&&Math.abs(H[p]-(H[a]+e*(p-a)))<=.02){temas++;son=p}
+const cizgi=H[a]+e*(N-1-a),fark=C[N-1]-cizgi;if(temas<3||H[a]-cizgi<.15||fark<-.25)continue;
+const puan=[temas,-(eski+tasan),W];if(!en||puan[0]-en.puan[0]>0||puan[0]===en.puan[0]&&(puan[1]-en.puan[1]||puan[2]-en.puan[2])>0)en={puan,a,e,j,fark}}}
+return en}
+const yuzdelik=(d,q)=>{const s=d.slice().sort((x,y)=>x-y),i=(s.length-1)*q,k=Math.floor(i);return s[k]+(s[Math.min(k+1,s.length-1)]-s[k])*(i-k)};
+function gtKanal(v,N){const a_=v.a,son=a_[N-1].c;
+for(const W of[300,250,200,150,100]){const a=N-10-W,b=N-10;if(a<0)continue;const d=a_.slice(a,b);
+const R=yuzdelik(d.map(x=>x.h),.97);if(!(son>R*1.005))continue; // geri testte yalnızca kırılım gerekir
+const S=yuzdelik(d.map(x=>x.l),.03);if(R/S>1.35||d.filter(x=>x.c>R*1.01||x.c<S*.99).length/W>.03)continue;
+let sx=0,sy=0,sxy=0,sxx=0;for(let i=0;i<W;i++){const y=v.C[a+i];sx+=i;sy+=y;sxy+=i*y;sxx+=i*i}
+if(Math.abs((W*sxy-sx*sy)/(W*sxx-sx*sx)*W)>.6*Math.log(R/S))continue;
+const temas=f=>{let n=0,s=-99;d.forEach((x,i)=>{if(f(x)&&i-s>=10){n++;s=i}});return n};
+if(temas(x=>x.h>=R*.97&&x.h<=R*1.02)<3||temas(x=>x.l>=S*.98&&x.l<=S*1.03)<2)continue;
+let i=N-1;while(i>0&&a_[i-1].c>R*1.005)i--;if(i<b)continue;return{r:R}}
+return null}
+const GT=[['T','Düşen trend kırılımı'],['TH','… hacim onaylı'],['TK','… 2 gün teyitli'],['TO','… MA 21 ve 50 üzerinde'],['Y','Yatay kanal kırılımı'],['YH','… hacim onaylı'],['YK','… 2 gün teyitli'],['YO','… MA 21 ve 50 üzerinde'],['D','Dönüş uyarısı (5+ işaret)'],['X','Karşılaştırma: rastgele bir gün']];
+const gtBos=()=>Object.fromEntries(GT.map(([k])=>[k,[]]));
+async function gtHisse(a,sonuc){a=a.filter(x=>x.h>0&&x.l>0&&x.c>0);const v=gtHazirla(a),L=a.length-1,son={},
+ekle=(k,t)=>{if(t+20>L)return;const c=a[t].c;sonuc[k].push([a[t+10].c/c-1,a[t+20].c/c-1,Math.min(...a.slice(t+1,t+21).map(x=>x.l))/c-1])},
+yeni=(k,t)=>{const y=!(k in son)||t-son[k]>20;if(y)son[k]=t;return y}, // 20 gün içindeki tekrarlar aynı olay
+ort=(t,n)=>{let s=0;for(let i=t-n+1;i<=t;i++)s+=a[i].c;return s/n};
+for(let t=Math.max(130,L-770);t<=L-20;t++){const N=t+1;if(t%40===0)await new Promise(r=>setTimeout(r));
+ekle('X',t);
+const tur=[];const tr=gtTrend(v,N);if(tr&&tr.fark>.005&&yeni('T',t))tur.push(['T',i=>a[tr.a].h*Math.exp(tr.e*(i-tr.a))]);
+const y=gtKanal(v,N);if(y&&yeni('Y',t))tur.push(['Y',()=>y.r]);
+for(const[k,seviye]of tur){ekle(k,t);let s=0;for(let i=t-20;i<t;i++)s+=a[i].v;if(a[t].v>=1.5*s/20&&s>0)ekle(k+'H',t);
+if(a[t+1].c>seviye(t+1)*1.005)ekle(k+'K',t+1); // teyit ertesi gün belli olur
+if(a[t].c>ort(t,21)&&a[t].c>ort(t,50))ekle(k+'O',t)}
+const d=donusHesap(a.slice(Math.max(0,t-399),N));if(d&&d.n>=5&&yeni('D',t))ekle('D',t)}}
+function gtTablo(s){const y=x=>(x>0?'+':'')+fmt(x*100),ort=(d,i)=>d.reduce((t,r)=>t+r[i],0)/d.length;
+return'<table><tr><th>Sinyal</th><th>Adet</th><th>10 gün sonra yükselen</th><th>10 gün ort. %</th><th>20 gün sonra yükselen</th><th>20 gün ort. %</th><th>20 günde ort. en derin düşüş %</th></tr>'+GT.map(([k,ad])=>{const d=s[k],n=d.length;
+return'<tr><td>'+ad+'</td><td>'+n+'</td>'+(n?[0,1].map(i=>'<td>%'+Math.round(d.filter(r=>r[i]>0).length/n*100)+'</td><td>'+y(ort(d,i))+'</td>').join('')+'<td>'+y(ort(d,2))+'</td>':'<td colspan="5">örnek yok</td>')+'</tr>'}).join('')+'</table>'}
+let gtNo=0;
+async function gtCalis(hisseler,baslik){const no=++gtNo,s=gtBos();let adet=0;
+for(const k of hisseler){if(no!==gtNo)return;$('gtdurum').textContent=baslik+' · hesaplanıyor '+(adet+1)+'/'+hisseler.length+' ('+k+')';
+try{await gtHisse(k===name?RAW:await csvAl(k),s)}catch(e){}adet++;if(no===gtNo)$('gtsonuc').innerHTML=gtTablo(s)}
+if(no===gtNo)$('gtdurum').textContent=baslik+' · tamamlandı, son yaklaşık 3 yıl'}
+$('gt').onclick=()=>{$('gtpanel').hidden=false;$('gtsonuc').innerHTML='';gtCalis([name],name)};
+$('gt50').onclick=()=>{const h=Object.keys(satir),sec=[];const adim=Math.max(1,h.length/50);for(let i=0;i<h.length&&sec.length<50;i+=adim)sec.push(h.sort()[Math.floor(i)]);if(sec.length)gtCalis(sec,sec.length+' hisse birlikte')};
+$('gtkapat').onclick=()=>{gtNo++;$('gtpanel').hidden=true};
 new ResizeObserver(draw).observe(cv);matchMedia('(prefers-color-scheme:dark)').onchange=draw;
 new MutationObserver(draw).observe(document.documentElement,{attributes:true});
 </script></body></html>
